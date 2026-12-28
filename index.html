@@ -991,74 +991,77 @@ function musicNote(freq,when,duration,volume,wave='triangle',detune=0){
 function musicKick(when){
  if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
- osc.type='sine';
- osc.frequency.setValueAtTime(105,when);
- osc.frequency.exponentialRampToValueAtTime(48,when+.16);
+ osc.type='sine';osc.frequency.setValueAtTime(92,when);
+ osc.frequency.exponentialRampToValueAtTime(58,when+.105);
  gain.gain.setValueAtTime(.0001,when);
- gain.gain.exponentialRampToValueAtTime(.115,when+.008);
- gain.gain.exponentialRampToValueAtTime(.0001,when+.19);
+ gain.gain.exponentialRampToValueAtTime(.042,when+.006);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+.14);
  osc.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
- osc.start(when);osc.stop(when+.21);
+ osc.start(when);osc.stop(when+.16);
 }
-
+function musicNoise(when,duration,volume,filterType,frequency){
+ if(!audioCtx||!musicEnabled||audioCtx.state!=='running'||!noiseBuffer)return;
+ const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ source.buffer=noiseBuffer;filter.type=filterType;filter.frequency.setValueAtTime(frequency,when);
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.004);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ source.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ source.start(when);source.stop(when+duration+.01);
+}
+function musicHat(when){musicNoise(when,.025,.0038,'highpass',6900);}
+function musicClap(when){musicNoise(when,.075,.008,'bandpass',1950);}
 function musicPad(freq,when,duration,volume,detune=0){
  if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
  const oscA=audioCtx.createOscillator(),oscB=audioCtx.createOscillator();
  const filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- oscA.type='sine';oscB.type='triangle';
- oscA.frequency.setValueAtTime(freq,when);
- oscB.frequency.setValueAtTime(freq*1.002,when);
- oscA.detune.setValueAtTime(detune,when);oscB.detune.setValueAtTime(-detune-1.5,when);
- filter.type='lowpass';filter.frequency.setValueAtTime(1500,when);filter.Q.value=.38;
- gain.gain.setValueAtTime(.0001,when);
- gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.65);
- gain.gain.setValueAtTime(volume*.86,when+duration*.72);
- gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ oscA.type='triangle';oscB.type='sawtooth';
+ oscA.frequency.setValueAtTime(freq,when);oscB.frequency.setValueAtTime(freq*1.002,when);
+ oscA.detune.setValueAtTime(detune,when);oscB.detune.setValueAtTime(-detune-2,when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(2350,when);filter.Q.value=.55;
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.38);
+ gain.gain.setValueAtTime(volume*.72,when+duration*.72);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
  oscA.connect(filter);oscB.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
- oscA.start(when);oscB.start(when);
- oscA.stop(when+duration+.05);oscB.stop(when+duration+.05);
+ oscA.start(when);oscB.start(when);oscA.stop(when+duration+.05);oscB.stop(when+duration+.05);
 }
-function musicPluck(freq,when,volume=.007){
+function musicPluck(freq,when,volume=.009){
  if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
  const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
  osc.type='triangle';osc.frequency.setValueAtTime(freq,when);
- filter.type='lowpass';filter.frequency.setValueAtTime(1850,when);filter.Q.value=.55;
- gain.gain.setValueAtTime(.0001,when);
- gain.gain.exponentialRampToValueAtTime(volume,when+.018);
- gain.gain.exponentialRampToValueAtTime(volume*.28,when+.12);
- gain.gain.exponentialRampToValueAtTime(.0001,when+.46);
+ filter.type='lowpass';filter.frequency.setValueAtTime(2600,when);filter.Q.value=.72;
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.012);
+ gain.gain.exponentialRampToValueAtTime(volume*.35,when+.105);gain.gain.exponentialRampToValueAtTime(.0001,when+.34);
  osc.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
- osc.start(when);osc.stop(when+.49);
+ osc.start(when);osc.stop(when+.37);
 }
 function musicTick(){
  musicTimer=null;
  if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
- // Warm, modern night-drive electronica: major-colour harmony, soft plucks, no ominous drones or pounding drums.
+ // Bright neon-city synthwave: glossy major chords, melodic arpeggios and a light electronic pulse.
  const chords=[
-  [73.42,146.83,220,277.18,369.99],
-  [110,164.81,220,246.94,329.63],
-  [61.74,146.83,185,220,293.66],
-  [98,146.83,196,246.94,293.66]
+  [130.81,164.81,196,246.94,293.66,392],
+  [110,164.81,196,246.94,329.63,392],
+  [130.81,174.61,220,261.63,329.63,440],
+  [146.83,196,220,293.66,369.99,440]
  ];
+ const bass=[65.41,55,65.41,73.42];
  const motifs=[
-  [440,493.88,554.37,493.88,369.99,440,493.88,554.37],
-  [392,440,493.88,440,329.63,392,440,493.88],
-  [369.99,440,493.88,554.37,493.88,440,369.99,329.63],
-  [392,493.88,587.33,493.88,392,440,493.88,587.33]
+  [659.25,783.99,880,783.99,587.33,659.25,783.99,988,880,783.99,659.25,587.33,659.25,783.99,880,1046.5],
+  [587.33,659.25,783.99,880,783.99,659.25,523.25,659.25,783.99,880,988,880,783.99,659.25,587.33,659.25],
+  [659.25,784,987.77,880,784,659.25,587.33,659.25,880,987.77,1046.5,987.77,880,784,659.25,587.33],
+  [587.33,698.46,880,987.77,880,698.46,659.25,698.46,880,987.77,1046.5,987.77,880,784,698.46,659.25]
  ];
- const bar=Math.floor(musicStep/8)%4,step=musicStep%8,now=audioCtx.currentTime+.03;
+ const bar=Math.floor(musicStep/16)%4,step=musicStep%16,now=audioCtx.currentTime+.025;
  if(step===0){
-  const chord=chords[bar];
-  musicPad(chord[0],now,3.1,.007);
-  chord.slice(1).forEach((freq,i)=>musicPad(freq,now,2.9,i===0?.010:.0065,(i-2)*1.1));
+  chords[bar].forEach((freq,i)=>musicPad(freq,now,2.12,i===0?.008:i<3?.006:.0042,(i-2)*1.2));
+  musicNote(bass[bar],now,.34,.016,'triangle');
  }
- // A restrained mid-register synth pluck gives forward motion without a nursery-like repeating beat.
- if(step===1||step===4||step===6){
-  musicPluck(motifs[bar][step],now,.0065);
- }
- if(step===7&&bar%2===1)musicPluck(motifs[bar][step],now,.0045);
+ if([0,4,8,12].includes(step))musicKick(now);
+ if([4,12].includes(step))musicClap(now);
+ if([2,6,10,14].includes(step))musicHat(now+.012);
+ if([1,3,6,9,11,14].includes(step))musicPluck(motifs[bar][step],now,step%3===0?.010:.008);
+ if(step===7||step===15)musicPluck(motifs[bar][step],now,.006);
  musicStep++;
- const tempo=Math.max(315,365-(currentSpeed-BASE_SPEED)*.72);
+ const tempo=Math.max(108,128-(currentSpeed-BASE_SPEED)*.28);
  musicTimer=window.setTimeout(musicTick,tempo);
 }
 function startBackgroundMusic(){
