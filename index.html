@@ -427,12 +427,15 @@ function updateWorldLighting(progress){
   lamp.lights.forEach(light=>{light.intensity=lit*5.8;});
   lamp.bulbs.forEach(bulb=>{bulb.material=lampBulbMat;});
  });
- const sunY=42-progress*57;
- sunDisc.position.set(-31,sunY,player.z-248);
+ const sunPath=smooth01(.015,.985,progress);
+ // Fixed-distance chase-camera placement and an eased left-to-right setting arc.
+ const sunX=-76+152*sunPath;
+ const sunY=34-46*sunPath;
+ sunDisc.position.set(sunX,sunY,player.z-520);
  sunGlow.position.copy(sunDisc.position);
  sunDisc.material.color.copy(sunsetSunStart).lerp(sunsetSunEnd,dusk);
  sunDisc.material.opacity=.94*(1-night);
- sunGlow.material.opacity=.2*(1-night);
+ sunGlow.material.opacity=.22*(1-night);
 }
 
 function deckSegment(highZ,lowZ){
@@ -768,8 +771,86 @@ for(let i=0;i<8;i++){
  const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),i%2?cyanMat:coinLight);
  const a=i*Math.PI/4;dot.position.set(Math.cos(a)*.64,Math.sin(a)*.64,0);ball.add(dot);orbitDots.push(dot);
 }
-const trail=[];
-for(let i=0;i<22;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.05*(1-i/26),10,8),new THREE.MeshBasicMaterial({color:0x55eaff,transparent:true,opacity:.45*(1-i/25)}));scene.add(m);trail.push(m);}
+// Smooth Bounce-Ball-style afterimage: a tapered 3D light ribbon and glowing beads.
+const TRAIL_RINGS=42,TRAIL_SIDES=7;
+const trailHistory=Array.from({length:TRAIL_RINGS},(_,i)=>new THREE.Vector3(0,.5,7+i*.38));
+const trailPositions=new Float32Array(TRAIL_RINGS*(TRAIL_SIDES+1)*3);
+const trailColors=new Float32Array(TRAIL_RINGS*(TRAIL_SIDES+1)*3);
+const trailIndices=[];
+for(let r=0;r<TRAIL_RINGS-1;r++){
+ for(let j=0;j<TRAIL_SIDES;j++){
+  const a=r*(TRAIL_SIDES+1)+j,b=a+TRAIL_SIDES+1;
+  trailIndices.push(a,b,a+1,b,b+1,a+1);
+ }
+}
+const trailGeometry=new THREE.BufferGeometry();
+trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3).setUsage(THREE.DynamicDrawUsage));
+trailGeometry.setAttribute('color',new THREE.BufferAttribute(trailColors,3).setUsage(THREE.DynamicDrawUsage));
+trailGeometry.setIndex(trailIndices);
+const trailMaterial=new THREE.MeshBasicMaterial({
+ vertexColors:true,transparent:true,opacity:.46,depthWrite:false,
+ blending:THREE.AdditiveBlending,side:THREE.DoubleSide
+});
+const trailRibbon=new THREE.Mesh(trailGeometry,trailMaterial);
+trailRibbon.frustumCulled=false;trailRibbon.renderOrder=3;scene.add(trailRibbon);
+const trailUp=new THREE.Vector3(0,1,0),trailTangent=new THREE.Vector3();
+const trailSide=new THREE.Vector3(),trailNormal=new THREE.Vector3();
+const trailHeadColor=new THREE.Color(0x70efff),trailTailColor=new THREE.Color(0x9276ff),trailColor=new THREE.Color();
+const trailBeadGeometry=new THREE.SphereGeometry(1,14,10);
+const trailBeads=[];
+for(let i=0;i<14;i++){
+ const t=i/13;
+ const color=new THREE.Color().lerpColors(trailHeadColor,trailTailColor,t);
+ const material=new THREE.MeshBasicMaterial({
+  color,transparent:true,opacity:.58*Math.pow(1-t,.85),
+  blending:THREE.AdditiveBlending,depthWrite:false
+ });
+ const bead=new THREE.Mesh(trailBeadGeometry,material);
+ const size=.105*(1-.72*t);
+ bead.scale.setScalar(size);bead.renderOrder=4;
+ scene.add(bead);trailBeads.push(bead);
+}
+function updateTrailVisual(now){
+ trailHistory[0].set(player.x,player.y,player.z+.24);
+ for(let i=TRAIL_RINGS-1;i>0;i--)trailHistory[i].lerp(trailHistory[i-1],.58);
+ for(let r=0;r<TRAIL_RINGS;r++){
+  const prev=trailHistory[Math.max(0,r-1)];
+  const next=trailHistory[Math.min(TRAIL_RINGS-1,r+1)];
+  trailTangent.subVectors(next,prev);
+  if(trailTangent.lengthSq()<.00001)trailTangent.set(0,0,1);
+  trailTangent.normalize();
+  trailSide.crossVectors(trailTangent,trailUp);
+  if(trailSide.lengthSq()<.00001)trailSide.set(1,0,0);
+  trailSide.normalize();
+  trailNormal.crossVectors(trailSide,trailTangent).normalize();
+  const t=r/(TRAIL_RINGS-1);
+  const radius=.145*Math.pow(1-t,1.2)+.003;
+  trailColor.copy(trailHeadColor).lerp(trailTailColor,t);
+  const center=trailHistory[r];
+  for(let j=0;j<=TRAIL_SIDES;j++){
+   const angle=j/TRAIL_SIDES*Math.PI*2;
+   const c=Math.cos(angle)*radius,si=Math.sin(angle)*radius;
+   const k=(r*(TRAIL_SIDES+1)+j)*3;
+   trailPositions[k]=center.x+trailSide.x*c+trailNormal.x*si;
+   trailPositions[k+1]=center.y+trailSide.y*c+trailNormal.y*si;
+   trailPositions[k+2]=center.z+trailSide.z*c+trailNormal.z*si;
+   trailColors[k]=trailColor.r;
+   trailColors[k+1]=trailColor.g;
+   trailColors[k+2]=trailColor.b;
+  }
+ }
+ trailGeometry.attributes.position.needsUpdate=true;
+ trailGeometry.attributes.color.needsUpdate=true;
+ trailRibbon.visible=invulnerable<=0;
+ trailMaterial.opacity=.38+Math.min(.12,(currentSpeed-BASE_SPEED)*.003);
+ trailBeads.forEach((bead,i)=>{
+  const t=i/13,index=Math.min(TRAIL_RINGS-1,2+i*2);
+  const p=trailHistory[index];
+  bead.position.set(p.x,p.y+.025*Math.sin(now*.009-i*.7),p.z);
+  bead.visible=invulnerable<=0;
+  bead.material.opacity=.62*Math.pow(1-t,1.15);
+ });
+}
 
 
 // Speed streaks stay at the far edges of the road and stream toward the camera as velocity rises.
@@ -886,56 +967,60 @@ function musicPad(freq,when,duration,volume,detune=0){
  if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
  const oscA=audioCtx.createOscillator(),oscB=audioCtx.createOscillator();
  const filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- oscA.type='triangle';oscB.type='sawtooth';
+ oscA.type='sine';oscB.type='triangle';
  oscA.frequency.setValueAtTime(freq,when);
- oscB.frequency.setValueAtTime(freq*1.003,when);
- oscA.detune.setValueAtTime(detune,when);oscB.detune.setValueAtTime(-detune-4,when);
- filter.type='lowpass';filter.frequency.setValueAtTime(720,when);filter.Q.value=.45;
+ oscB.frequency.setValueAtTime(freq*1.002,when);
+ oscA.detune.setValueAtTime(detune,when);oscB.detune.setValueAtTime(-detune-1.5,when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(1500,when);filter.Q.value=.38;
  gain.gain.setValueAtTime(.0001,when);
- gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+Math.min(1.35,duration*.28));
- gain.gain.setValueAtTime(volume*.78,when+duration*.68);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.65);
+ gain.gain.setValueAtTime(volume*.86,when+duration*.72);
  gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
  oscA.connect(filter);oscB.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
  oscA.start(when);oscB.start(when);
  oscA.stop(when+duration+.05);oscB.stop(when+duration+.05);
 }
-function musicAir(when,duration,volume){
- if(!audioCtx||!musicEnabled||audioCtx.state!=='running'||!noiseBuffer)return;
- const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- source.buffer=noiseBuffer;source.loop=true;
- filter.type='lowpass';filter.frequency.setValueAtTime(1150,when);
+function musicPluck(freq,when,volume=.007){
+ if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
+ const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ osc.type='triangle';osc.frequency.setValueAtTime(freq,when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(1850,when);filter.Q.value=.55;
  gain.gain.setValueAtTime(.0001,when);
- gain.gain.exponentialRampToValueAtTime(volume,when+1.0);
- gain.gain.setValueAtTime(volume*.65,when+duration*.65);
- gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
- source.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
- source.start(when);source.stop(when+duration+.1);
+ gain.gain.exponentialRampToValueAtTime(volume,when+.018);
+ gain.gain.exponentialRampToValueAtTime(volume*.28,when+.12);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+.46);
+ osc.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ osc.start(when);osc.stop(when+.49);
 }
 function musicTick(){
  musicTimer=null;
  if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
- // Original cinematic night-drive score: slow, wide minor-key pads with no kick, snare or heavy beat.
- const progression=[
-  [55,82.41,110,130.81,164.81],
-  [49,73.42,98,116.54,146.83],
-  [43.65,65.41,87.31,103.83,130.81],
-  [46.25,69.30,92.50,110,138.59]
+ // Warm, modern night-drive electronica: major-colour harmony, soft plucks, no ominous drones or pounding drums.
+ const chords=[
+  [73.42,146.83,220,277.18,369.99],
+  [110,164.81,220,246.94,329.63],
+  [61.74,146.83,185,220,293.66],
+  [98,146.83,196,246.94,293.66]
  ];
- const bar=Math.floor(musicStep/8)%progression.length;
- const beat=musicStep%8,now=audioCtx.currentTime+.035;
- if(beat===0){
-  const chord=progression[bar];
-  musicPad(chord[0],now,5.0,.018,-3);
-  chord.slice(1).forEach((freq,i)=>musicPad(freq,now,4.65,i===0?.008:.0048,(i-2)*3));
-  musicAir(now,4.8,.0016);
+ const motifs=[
+  [440,493.88,554.37,493.88,369.99,440,493.88,554.37],
+  [392,440,493.88,440,329.63,392,440,493.88],
+  [369.99,440,493.88,554.37,493.88,440,369.99,329.63],
+  [392,493.88,587.33,493.88,392,440,493.88,587.33]
+ ];
+ const bar=Math.floor(musicStep/8)%4,step=musicStep%8,now=audioCtx.currentTime+.03;
+ if(step===0){
+  const chord=chords[bar];
+  musicPad(chord[0],now,3.1,.007);
+  chord.slice(1).forEach((freq,i)=>musicPad(freq,now,2.9,i===0?.010:.0065,(i-2)*1.1));
  }
- // A very quiet, low-register phrase emerges occasionally; no bright nursery-like melody.
- if(beat===3||beat===7){
-  const phrase=[196,174.61,164.81,146.83];
-  musicPad(phrase[bar],now,1.8,.0026,2);
+ // A restrained mid-register synth pluck gives forward motion without a nursery-like repeating beat.
+ if(step===1||step===4||step===6){
+  musicPluck(motifs[bar][step],now,.0065);
  }
+ if(step===7&&bar%2===1)musicPluck(motifs[bar][step],now,.0045);
  musicStep++;
- const tempo=Math.max(425,620-(currentSpeed-BASE_SPEED)*4.7);
+ const tempo=Math.max(315,365-(currentSpeed-BASE_SPEED)*.72);
  musicTimer=window.setTimeout(musicTick,tempo);
 }
 function startBackgroundMusic(){
@@ -1243,9 +1328,7 @@ function update(dt,now){
  player.rot+=currentSpeed*dt*1.45;
  ball.position.set(player.x,player.y,player.z);
  ball.rotation.set(player.rot,0,-player.x*.045);
- for(let i=trail.length-1;i>0;i--)trail[i].position.copy(trail[i-1].position);
- trail[0].position.set(player.x,player.y,player.z+.5);
- trail.forEach((m,i)=>{m.visible=i<14&&invulnerable<=0;});
+ updateTrailVisual(now);
  // Side streaks move past the camera faster as the marble accelerates.
  const streakPower=Math.max(0,Math.min(1,(currentSpeed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)));
  streakMats[0].opacity=.16+streakPower*.22;
