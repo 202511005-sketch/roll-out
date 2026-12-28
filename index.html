@@ -235,8 +235,7 @@ const skyMaterial = new THREE.ShaderMaterial({
   vec3 low=mix(vec3(0.38,0.39,0.48),vec3(0.16,0.20,0.34),night);
   vec3 c=mix(low,horizon,smoothstep(-0.55,0.02,h));
   c=mix(c,top,smoothstep(0.035,0.78,h));
-  float sunGlow=exp(-pow((h-0.005)*7.0,2.0))*(1.0-night*.78);
-  c+=vec3(0.48,0.19,0.10)*sunGlow;
+  // No sun sprite or artificial sun bloom; keep the horizon gradient clean.
   float cityHaze=exp(-pow((h-0.13)*11.0,2.0));
   c+=vec3(0.045,0.15,0.26)*cityHaze*(0.38+night*.72);
   gl_FragColor=vec4(c,1.0);
@@ -253,9 +252,7 @@ const starGeo=new THREE.BufferGeometry();
 starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
 const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb6d6ff,size:1.45,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false}));
 stars.renderOrder=-90;scene.add(stars);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(13.5,36,28),new THREE.MeshBasicMaterial({color:0xffd9a2,transparent:true,opacity:.94,depthWrite:false}));
-const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(20,36,28),new THREE.MeshBasicMaterial({color:0xff7549,transparent:true,opacity:.18,depthWrite:false}));
-scene.add(sunGlow);scene.add(sunDisc);
+// Sun object intentionally removed; the sky transitions through color only.
 const dayFogColor=new THREE.Color(0x988c9c),duskFogColor=new THREE.Color(0x57435f),nightFogColor=new THREE.Color(0x0b1027);
 const dayKeyColor=new THREE.Color(0xffe2bd),nightKeyColor=new THREE.Color(0x6276ad);
 const hemiLight=new THREE.HemisphereLight(0xb6d8f0,0x3c2735,1.85);scene.add(hemiLight);
@@ -343,6 +340,39 @@ function addCityTower(side,x,z,width,height,depth,zone,index){
   const antenna=cyl(x,baseY+height+2.2,z,.055,.055,4.4,cityNeonCyan,8);
   antenna.castShadow=false;
   box(x,baseY+height+4.45,z,.46,.12,.46,cityNeonPink,false);
+ }
+
+ // Layered facade treatment: shallow ledges and vertical ribs catch the neon light.
+ const facadeZ=frontZ+.12;
+ const ribMat=(index%3===0)?cityNeonPink:cityNeonCyan;
+ box(x-width*.43,baseY+height*.52,facadeZ,.105,height*.82,.16,cityRoof,false);
+ box(x+width*.43,baseY+height*.52,facadeZ,.105,height*.82,.16,cityRoof,false);
+ for(let level=4;level<height-1;level+=5.2){
+  const ledgeY=baseY+level;
+  box(x,ledgeY,facadeZ,width*.9,.075,.16,cityRoof,false);
+  if(Math.floor(level/5.2)%3===0){
+   box(x,ledgeY+.055,facadeZ+.012,width*.72,.035,.18,ribMat,false);
+  }
+ }
+
+ // Rooftop penthouse and mechanical units give each silhouette a different profile.
+ const roofY=baseY+height;
+ const pentW=width*(.34+(index%3)*.055);
+ const pentD=depth*(.34+(zone%2)*.08);
+ const pentX=x+side*width*.12;
+ box(pentX,roofY+.66,z-depth*.08,pentW,1.18,pentD,cityWallB,false);
+ box(pentX,roofY+1.28,z-depth*.08,pentW*.82,.08,pentD*.82,ribMat,false);
+ for(let unit=0;unit<2;unit++){
+  const ux=x+(unit-.5)*width*.34;
+  const uy=roofY+.34;
+  box(ux,uy,z+depth*.18,Math.max(.65,width*.13),.62,Math.max(.8,depth*.16),cityWallC,false);
+  box(ux,uy+.34,z+depth*.18,Math.max(.72,width*.14),.06,Math.max(.9,depth*.17),plateEdge,false);
+ }
+ if(index%4===1){
+  // Rooftop service mast with a small illuminated beacon.
+  const mast=cyl(x-side*width*.2,roofY+2.15,z-depth*.22,.045,.045,2.3,plateEdge,8);
+  mast.castShadow=false;
+  box(x-side*width*.2,roofY+3.34,z-depth*.22,.2,.2,.2,cityNeonPink,false);
  }
  cityTowerCount++;
 }
@@ -436,7 +466,6 @@ for(let z=22,index=0;z>END_Z;z-=108,index++){
  const lampProgress=(START_Z-z)/COURSE_LENGTH;
  streetLampSets.push({progress:lampProgress,bulbs,bulbGlows,groundGlows,lights});
 }
-const sunsetSunStart=new THREE.Color(0xfff0c8),sunsetSunEnd=new THREE.Color(0xf06a4b);
 const dayFog=new THREE.Color(0x988c9c),duskFog=new THREE.Color(0x57435f),nightFog=new THREE.Color(0x202b50);
 const dayHemisphere=new THREE.Color(0xb6d8f0),nightHemisphere=new THREE.Color(0x6f8bc4);
 const dayGroundLight=new THREE.Color(0x3c2735),nightGroundLight=new THREE.Color(0x252c49);
@@ -466,17 +495,6 @@ function updateWorldLighting(progress){
   lamp.bulbGlows.forEach(glow=>{glow.material.opacity=lit*.82;});
   lamp.groundGlows.forEach(glow=>{glow.material.opacity=lit*.42;});
  });
- const sunPath=smooth01(.02,.98,progress);
- // The sun stays behind the city at a fixed horizontal position and descends vertically.
- // At the horizon, nearby road and skyline geometry naturally occlude its lower edge.
- const sunX=0;
- const sunY=76*(1-sunPath);
- const sunFade=1-smooth01(.76,.99,progress);
- sunDisc.position.set(sunX,sunY,player.z-245);
- sunGlow.position.copy(sunDisc.position);
- sunDisc.material.color.copy(sunsetSunStart).lerp(sunsetSunEnd,dusk);
- sunDisc.material.opacity=.96*sunFade;
- sunGlow.material.opacity=.24*sunFade;
 }
 
 function deckSegment(highZ,lowZ){
