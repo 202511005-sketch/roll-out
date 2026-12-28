@@ -378,27 +378,63 @@ for(let z=-85,idx=0;z>END_Z;z-=215,idx++){
   box(x,8.7,z,.18,3.9,.18,cityRoof,false);
  }
 }
-// Street lamps switch on progressively as the sun drops.
-const lampPoleMat=M(0x69728a,.88,.32),lampArmMat=M(0x8b91a7,.8,.3);
-const lampBulbMat=new THREE.MeshStandardMaterial({color:0xffd6a0,emissive:0xffa64c,emissiveIntensity:.08,metalness:.12,roughness:.24});
+// Street lamps progressively illuminate the road: glowing bulbs, warm light pools and real cast shadows.
+const lampPoleMat=M(0x737b91,.88,.32),lampArmMat=M(0xa0a7bb,.8,.3);
+const lampBulbMat=new THREE.MeshStandardMaterial({color:0xffe2b6,emissive:0xffb968,emissiveIntensity:.1,metalness:.12,roughness:.22});
+const lampGlowCanvas=document.createElement('canvas');
+lampGlowCanvas.width=128;lampGlowCanvas.height=128;
+const lampGlowContext=lampGlowCanvas.getContext('2d');
+if(lampGlowContext){
+ const gradient=lampGlowContext.createRadialGradient(64,64,2,64,64,62);
+ gradient.addColorStop(0,'rgba(255,248,218,1)');
+ gradient.addColorStop(.12,'rgba(255,207,133,.85)');
+ gradient.addColorStop(.38,'rgba(255,166,84,.28)');
+ gradient.addColorStop(1,'rgba(255,150,70,0)');
+ lampGlowContext.fillStyle=gradient;lampGlowContext.fillRect(0,0,128,128);
+}
+const lampGlowTexture=new THREE.CanvasTexture(lampGlowCanvas);
+lampGlowTexture.colorSpace=THREE.SRGBColorSpace;
 const streetLampSets=[];
 for(let z=22,index=0;z>END_Z;z-=108,index++){
- const bulbs=[];
+ const bulbs=[],bulbGlows=[],groundGlows=[],lights=[];
  for(const side of [-1,1]){
   const px=side*6.18;
-  const pole=cyl(px,3.15,z,.07,.095,6.3,lampPoleMat,10);pole.castShadow=false;
-  box(side*5.83,6.2,z,.82,.11,.15,lampArmMat,false);
-  const bulb=box(side*5.38,6.08,z,.62,.12,.34,lampBulbMat,false);
+  const pole=cyl(px,3.15,z,.07,.095,6.3,lampPoleMat,10);pole.castShadow=true;
+  box(side*5.83,6.2,z,.82,.11,.15,lampArmMat,true);
+  const bulb=box(side*5.38,6.08,z,.62,.12,.34,lampBulbMat,true);
   bulbs.push(bulb);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({
+   map:lampGlowTexture,color:0xffe1ad,transparent:true,opacity:0,
+   depthWrite:false,blending:THREE.AdditiveBlending
+  }));
+  glow.position.set(side*5.38,6.08,z);glow.scale.set(3,3,1);glow.renderOrder=5;
+  scene.add(glow);bulbGlows.push(glow);
+  const pool=new THREE.Mesh(new THREE.PlaneGeometry(5.2,7.2),new THREE.MeshBasicMaterial({
+   map:lampGlowTexture,color:0xffb96f,transparent:true,opacity:0,
+   depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
+  }));
+  pool.rotation.x=-Math.PI/2;pool.position.set(side*3.45,.045,z-2.7);
+  pool.renderOrder=2;scene.add(pool);groundGlows.push(pool);
  }
- const lights=[];
  if(index%2===0){
   const side=index%4===0?1:-1;
-  const point=new THREE.PointLight(0xffb66a,0,34,2.0);
-  point.position.set(side*4.9,5.55,z);scene.add(point);lights.push(point);
+  const point=new THREE.PointLight(0xffc27f,0,35,1.7);
+  point.position.set(side*4.9,5.55,z);scene.add(point);lights.push({light:point,kind:'point'});
+ }
+ if(index%4===0){
+  const side=index%8===0?1:-1;
+  const spot=new THREE.SpotLight(0xffc987,0,36,Math.PI/3.3,.62,1.45);
+  spot.position.set(side*5.25,5.95,z);
+  const target=new THREE.Object3D();
+  target.position.set(side*2.3,.04,z-2.8);scene.add(target);spot.target=target;
+  spot.castShadow=true;spot.shadow.mapSize.set(512,512);
+  spot.shadow.camera.near=.5;spot.shadow.camera.far=38;spot.shadow.camera.fov=55;
+  spot.shadow.bias=-.00018;spot.shadow.normalBias=.035;spot.shadow.radius=4;
+  spot.shadow.camera.updateProjectionMatrix();
+  scene.add(spot);lights.push({light:spot,kind:'spot'});
  }
  const lampProgress=(START_Z-z)/COURSE_LENGTH;
- streetLampSets.push({progress:lampProgress,bulbs,lights});
+ streetLampSets.push({progress:lampProgress,bulbs,bulbGlows,groundGlows,lights});
 }
 const sunsetSunStart=new THREE.Color(0xfff0c8),sunsetSunEnd=new THREE.Color(0xf06a4b);
 const dayFog=new THREE.Color(0x988c9c),duskFog=new THREE.Color(0x57435f),nightFog=new THREE.Color(0x0b1027);
