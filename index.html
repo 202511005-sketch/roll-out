@@ -63,7 +63,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
 .leader-count{text-align:center;margin:-1px 0 7px;color:#8fb4ce;font:600 9px Orbitron;letter-spacing:1px}
 .rank-empty{display:block;text-align:center;padding:12px;color:#91abc0;font-size:11px}
 #soundToggle{position:absolute;right:20px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #5acfff77;border-radius:8px;background:#071729e8;color:#bfefff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
-#musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
+#fullscreenToggle{position:absolute;right:205px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #69e5ff77;border-radius:8px;background:#071729e8;color:#c9f7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}\n#musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
 .finish-score{font-size:15px;color:#c8e7f8;margin:8px}
 .finish-score b{color:#72f0d0;font:900 23px Orbitron}
 .finish-meta{font-size:10px;color:#9cb8ce}
@@ -73,7 +73,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
 .finish-breakdown .minus{color:#ff7c89}
 .finish-rank{margin:7px;color:#ffe17a;font-weight:900;font-size:14px}
 
-@media(max-width:650px){.brand{left:12px;top:12px;font-size:14px}.stats{right:8px;top:9px;gap:4px}.stat{min-width:58px;padding:7px}.stat b{font-size:12px}.stat label{font-size:7px}#progress{top:68px}#hint{bottom:54px;font-size:10px;padding:9px 12px;max-width:92vw;white-space:normal;text-align:center}#soundToggle{right:8px;bottom:10px;padding:8px;font-size:8px}#musicToggle{right:83px;bottom:10px;padding:8px;font-size:8px}.panel{padding:20px 16px}.score-guide{margin:8px auto;padding:9px 12px}.leaderboard{margin:8px auto;padding:9px 10px}.rank-head,.rank-row{grid-template-columns:34px minmax(55px,1fr) 58px 48px 38px;gap:4px}.rank-row{font-size:9px}.rank-score{font-size:9px}.leaderboard{max-height:230px}.hazard-guide{margin:8px auto;padding:8px 10px}.hazard-guide div:not(.hazard-title){font-size:9px;padding:4px 1px}.score-guide div:not(.score-title){font-size:10px}}
+@media(max-width:650px){.brand{left:12px;top:12px;font-size:14px}.stats{right:8px;top:9px;gap:4px}.stat{min-width:58px;padding:7px}.stat b{font-size:12px}.stat label{font-size:7px}#progress{top:68px}#hint{bottom:54px;font-size:10px;padding:9px 12px;max-width:92vw;white-space:normal;text-align:center}#soundToggle{right:8px;bottom:10px;padding:8px;font-size:8px}#musicToggle{right:83px;bottom:10px;padding:8px;font-size:8px}#fullscreenToggle{right:158px;bottom:10px;padding:8px;font-size:8px}.panel{padding:20px 16px}.score-guide{margin:8px auto;padding:9px 12px}.leaderboard{margin:8px auto;padding:9px 10px}.rank-head,.rank-row{grid-template-columns:34px minmax(55px,1fr) 58px 48px 38px;gap:4px}.rank-row{font-size:9px}.rank-score{font-size:9px}.leaderboard{max-height:230px}.hazard-guide{margin:8px auto;padding:8px 10px}.hazard-guide div:not(.hazard-title){font-size:9px;padding:4px 1px}.score-guide div:not(.score-title){font-size:10px}}
 
 #touchControls{display:none;position:fixed;z-index:4;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));pointer-events:none;align-items:flex-end;justify-content:space-between;padding:0 18px;gap:14px}
 .touch-group{display:flex;gap:10px;pointer-events:auto}
@@ -92,7 +92,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
  #hint{display:none}
  #touchControls{display:flex}
  #mobileHelp{display:block}
- #musicToggle{right:8px;bottom:auto;top:74px;padding:7px 8px;font-size:7px}
+ #musicToggle{right:8px;bottom:auto;top:74px;padding:7px 8px;font-size:7px}\n #fullscreenToggle{right:8px;bottom:auto;top:142px;padding:7px 8px;font-size:7px}
  #soundToggle{right:8px;bottom:auto;top:108px;padding:7px 8px;font-size:7px}
  .panel{width:94vw;max-height:88dvh;padding:17px 13px;border-radius:15px}
  .panel h1{font-size:clamp(29px,9vw,42px)}
@@ -129,7 +129,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
  </div>
  <div id="progress"><div id="bar"></div></div>
  <div id="hint">← → / A D 좌우 이동　·　SPACE 점프　·　R 재시작</div>
- <button id="musicToggle" type="button">MUSIC ON</button>
+ <button id="fullscreenToggle" type="button">FULL SCREEN</button>\n <button id="musicToggle" type="button">MUSIC ON</button>
  <button id="soundToggle" type="button">SFX ON</button>
 </div>
 
@@ -198,7 +198,7 @@ try{
  throw error;
 }
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2.25));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -686,31 +686,30 @@ function musicHat(when){
 }
 function musicTick(){
  if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
- // Original four-bar synth loop: bright arpeggio, warm bass and a restrained electronic beat.
- const melody=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,659.25,783.99,987.77,880,783.99,659.25,587.33];
- const bass=[130.81,130.81,98,98,110,110,82.41,82.41];
- const step=musicStep%16,now=audioCtx.currentTime+.035;
- musicNote(melody[step],now,.23,.026,'triangle');
- if(step%2===1)musicNote(melody[step]*2,now,.12,.008,'sine');
- if(step%4===0){
-  musicNote(bass[(step/2)%8],now,.58,.034,'sine');
-  musicKick(now);
- }
- if(step%2===0)musicHat(now+.02);
+ // Original arcade-synthwave loop: punchy bass, driving kick/snare and a rising lead.
+ const melody=[659.25,783.99,987.77,783.99,698.46,880,1046.5,880,659.25,783.99,1174.66,1046.5,880,783.99,698.46,587.33];
+ const bass=[110,110,146.83,146.83,98,98,130.81,130.81];
+ const step=musicStep%16,now=audioCtx.currentTime+.025;
+ musicNote(melody[step],now,.19,.038,'sawtooth');
+ musicNote(melody[step]*2,now,.105,.010,'triangle');
+ if(step%2===0){musicNote(bass[Math.floor(step/2)%8],now,.34,.052,'sawtooth');musicKick(now);}
+ if(step%4===2)musicNote(190,now,.09,.018,'triangle');
+ musicHat(now+.012);
  if(step===0||step===8){
-  const chord=step===0?[261.63,329.63,392]:[220,261.63,329.63];
-  chord.forEach((n,i)=>musicNote(n,now,1.45,.009,'sine',i===1?4:0));
+  const chord=step===0?[220,277.18,329.63]:[196,246.94,293.66];
+  chord.forEach((n,i)=>musicNote(n,now,.72,.014,'sawtooth',i===1?5:0));
  }
  musicStep++;
+ if(musicTimer!==null){clearTimeout(musicTimer);const tempo=Math.max(92,238-(currentSpeed-BASE_SPEED)*3.25);musicTimer=window.setTimeout(musicTick,tempo);}
 }
 function startBackgroundMusic(){
  if(!musicEnabled||!ensureAudio())return;
  const beginPlayback=()=>{
   if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
-  if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null;}
+  if(musicTimer!==null){clearTimeout(musicTimer);musicTimer=null;}
   musicStep=0;
   musicTick();
-  musicTimer=window.setInterval(musicTick,250);
+  musicTimer=window.setTimeout(musicTick,238);
  };
  if(audioCtx.state==='running')beginPlayback();
  else{
@@ -1043,10 +1042,10 @@ function animate(now){
  look.lerp(new THREE.Vector3(p.x*.25,p.y+.32,p.z-18.5),.18);
  camera.lookAt(look);
  // Subtle chase-camera FOV kick adds speed without losing the centered perspective.
- camera.fov=80+Math.min(17,(currentSpeed-BASE_SPEED)*.45);camera.updateProjectionMatrix();
+ camera.fov=74+Math.min(20,(currentSpeed-BASE_SPEED)*.52);camera.updateProjectionMatrix();
  renderer.render(scene,camera);
 }
-$('start').onclick=()=>{
+\n$('fullscreenToggle').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenToggle').textContent='EXIT FULL';}else{await document.exitFullscreen();$('fullscreenToggle').textContent='FULL SCREEN';}}catch(error){$('fullscreenToggle').textContent='USE LANDSCAPE';}};\ndocument.addEventListener('fullscreenchange',()=>{$('fullscreenToggle').textContent=document.fullscreenElement?'EXIT FULL':'FULL SCREEN';});\n$('start').onclick=()=>{
  const entered=$('playerName').value.trim().slice(0,12);
  // A name is optional: never block the Start button on mobile.
  playerName=entered||'PLAYER';$('nameError').textContent='';
