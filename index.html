@@ -366,11 +366,11 @@ function addCityTower(side,x,z,width,height,depth,zone,index){
   const ux=x+(unit-.5)*width*.34;
   const uy=roofY+.34;
   box(ux,uy,z+depth*.18,Math.max(.65,width*.13),.62,Math.max(.8,depth*.16),cityWallC,false);
-  box(ux,uy+.34,z+depth*.18,Math.max(.72,width*.14),.06,Math.max(.9,depth*.17),plateEdge,false);
+  box(ux,uy+.34,z+depth*.18,Math.max(.72,width*.14),.06,Math.max(.9,depth*.17),cityRoof,false);
  }
  if(index%4===1){
   // Rooftop service mast with a small illuminated beacon.
-  const mast=cyl(x-side*width*.2,roofY+2.15,z-depth*.22,.045,.045,2.3,plateEdge,8);
+  const mast=cyl(x-side*width*.2,roofY+2.15,z-depth*.22,.045,.045,2.3,cityRoof,8);
   mast.castShadow=false;
   box(x-side*width*.2,roofY+3.34,z-depth*.22,.2,.2,.2,cityNeonPink,false);
  }
