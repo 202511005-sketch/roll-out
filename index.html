@@ -467,9 +467,11 @@ function updateWorldLighting(progress){
   lamp.groundGlows.forEach(glow=>{glow.material.opacity=lit*.42;});
  });
  const sunPath=smooth01(.02,.98,progress);
- const sunX=-34+68*sunPath;
- const sunY=21+3*Math.sin(Math.PI*sunPath)-8*sunPath;
- const sunFade=1-smooth01(.58,.91,progress);
+ // The sun stays behind the city at a fixed horizontal position and descends vertically.
+ // At the horizon, nearby road and skyline geometry naturally occlude its lower edge.
+ const sunX=0;
+ const sunY=76*(1-sunPath);
+ const sunFade=1-smooth01(.76,.99,progress);
  sunDisc.position.set(sunX,sunY,player.z-245);
  sunGlow.position.copy(sunDisc.position);
  sunDisc.material.color.copy(sunsetSunStart).lerp(sunsetSunEnd,dusk);
