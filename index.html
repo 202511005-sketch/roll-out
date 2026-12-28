@@ -443,35 +443,37 @@ const dayGroundLight=new THREE.Color(0x3c2735),nightGroundLight=new THREE.Color(
 const dayDirectional=new THREE.Color(0xffe2bd),nightDirectional=new THREE.Color(0x6276ad);
 function smooth01(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
 function updateWorldLighting(progress){
- const dusk=smooth01(.04,.72,progress);
- const night=smooth01(.50,1.0,progress);
+ const dusk=smooth01(.16,.78,progress);
+ const night=smooth01(.64,1.0,progress);
  skyMaterial.uniforms.uProgress.value=progress;
- stars.material.opacity=.92*night;
- scene.fog.color.copy(dayFog).lerp(duskFog,dusk).lerp(nightFog,night);
- hemiLight.color.copy(dayHemisphere).lerp(nightHemisphere,night);
- hemiLight.groundColor.copy(dayGroundLight).lerp(nightGroundLight,night);
- hemiLight.intensity=1.85-night*.82;
- keyLight.color.copy(dayDirectional).lerp(nightDirectional,night);
- keyLight.intensity=2.45-dusk*1.55-night*.45;
- cityWindows.material.emissiveIntensity=.16+night*2.65;
- cityNeonCyan.emissiveIntensity=.35+night*2.9;
- cityNeonPink.emissiveIntensity=.35+night*2.55;
- lampBulbMat.emissiveIntensity=.08+night*3.0;
+ stars.material.opacity=.72*night;
+ scene.fog.color.copy(dayFog).lerp(duskFog,dusk).lerp(new THREE.Color(0x202b50),night*.62);
+ hemiLight.color.copy(dayHemisphere).lerp(new THREE.Color(0x6f8bc4),night*.76);
+ hemiLight.groundColor.copy(dayGroundLight).lerp(new THREE.Color(0x252c49),night*.72);
+ hemiLight.intensity=1.9-night*.42;
+ keyLight.color.copy(dayDirectional).lerp(new THREE.Color(0x9aabd9),night*.72);
+ keyLight.intensity=2.35-dusk*.95-night*.38;
+ keyLight.shadow.bias=-.00012;keyLight.shadow.normalBias=.025;keyLight.shadow.radius=3.5;
+ cityWindows.material.emissiveIntensity=.22+night*1.95;
+ cityNeonCyan.emissiveIntensity=.5+night*1.55;
+ cityNeonPink.emissiveIntensity=.5+night*1.5;
+ lampBulbMat.emissiveIntensity=.1+night*2.7;
  streetLampSets.forEach(lamp=>{
-  const trigger=.24+lamp.progress*.45;
-  const lit=smooth01(trigger,trigger+.075,progress);
-  lamp.lights.forEach(light=>{light.intensity=lit*5.8;});
+  const trigger=.25+lamp.progress*.43;
+  const lit=smooth01(trigger,trigger+.12,progress);
+  lamp.lights.forEach(entry=>{entry.light.intensity=lit*(entry.kind==='spot'?8.5:4.6);});
   lamp.bulbs.forEach(bulb=>{bulb.material=lampBulbMat;});
+  lamp.bulbGlows.forEach(glow=>{glow.material.opacity=lit*.82;});
+  lamp.groundGlows.forEach(glow=>{glow.material.opacity=lit*.42;});
  });
- const sunPath=smooth01(.015,.985,progress);
- // Fixed-distance chase-camera placement and an eased left-to-right setting arc.
- const sunX=-76+152*sunPath;
- const sunY=34-46*sunPath;
- sunDisc.position.set(sunX,sunY,player.z-520);
+ const sunPath=smooth01(.02,.98,progress);
+ const sunX=-38+76*sunPath;
+ const sunY=25-29*sunPath;
+ sunDisc.position.set(sunX,sunY,player.z-245);
  sunGlow.position.copy(sunDisc.position);
  sunDisc.material.color.copy(sunsetSunStart).lerp(sunsetSunEnd,dusk);
- sunDisc.material.opacity=.94*(1-night);
- sunGlow.material.opacity=.22*(1-night);
+ sunDisc.material.opacity=.96*(1-night*.88);
+ sunGlow.material.opacity=.24*(1-night*.84);
 }
 
 function deckSegment(highZ,lowZ){
