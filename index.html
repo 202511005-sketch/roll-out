@@ -736,7 +736,7 @@ function addLaserFence(z,x=0){
  const halo=box(x,.86,z,4.5,.30,.08,pressGlow,false);
  hazards.push({type:'laserFence',x,z,w:4.3,h:.16,d:.22,beam,halo,passed:false});
 }
-const gatePlan=[[-60,0],[-870,-2.25],[-1860,2.25]];
+const gatePlan=[[-60,0],[-105,-2.25],[-285,2.25],[-465,-2.25],[-645,2.25],[-825,2.25],[-870,-2.25],[-1005,2.25],[-1185,-2.25],[-1365,2.25],[-1545,-2.25],[-1725,2.25],[-1860,2.25],[-1905,-2.25]];
 gatePlan.forEach(([z,x])=>addGate(z,x));
 [[-150,2.1],[-1050,-2.1]].forEach(([z,x])=>addBlock(x,z));
 [[-240,-2.2,3],[-1140,2.2,3]].forEach(v=>addSpikes(...v));
@@ -763,16 +763,16 @@ for(let k=0;k<10;k++){
 }
 starShape.closePath();
 const coinStarGeo=new THREE.ShapeGeometry(starShape);
-const challengeZs=hazards.map(h=>h.z).sort((a,b)=>b-a);
-const coinZs=[-4,-19,-34,-49];
-for(let i=0;i<challengeZs.length-1;i++){
- const near=challengeZs[i],far=challengeZs[i+1],span=near-far;
- coinZs.push(near-span/3,near-2*span/3);
+const coinZs=[];
+for(let i=0;i<48;i++){
+ const t=(i+.42)/48;
+ coinZs.push(START_Z-18-t*(COURSE_LENGTH-36));
 }
-coinZs.push(-1880,-1900,-1920,-1940);
 const coinXs=[0,.45,-.45,0,.6,-.6,0,0];
 coinZs.forEach((z,i)=>{
- const x=coinXs[i%coinXs.length];
+ let x=coinXs[i%coinXs.length];
+ const nearbyGate=hazards.filter(h=>h.type==='gate').reduce((best,h)=>!best||Math.abs(h.z-z)<Math.abs(best.z-z)?h:best,null);
+ if(nearbyGate&&Math.abs(nearbyGate.z-z)<22)x=nearbyGate.gapX;
  const group=new THREE.Group();group.position.set(x,.96,z);scene.add(group);
  const disk=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.15,32),coinGold);disk.rotation.x=Math.PI/2;group.add(disk);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(.5,.065,10,40),coinLight);group.add(rim);
@@ -907,7 +907,7 @@ for(let i=0;i<44;i++){
 
 const player={x:0,y:.5,z:7,vx:0,vy:0,rot:0,previousZ:7};
 let running=false,finished=false,startAt=0,lastTime=0,score=0,gemCount=0,checkpointIndex=0,invulnerable=0,jumpQueued=false,deaths=0;
-const BASE_SPEED=43.0,MAX_SPEED=78.0,GRAVITY=30.0,JUMP_VELOCITY=15.2;
+const BASE_SPEED=46.0,MAX_SPEED=86.0,GRAVITY=32.0,JUMP_VELOCITY=15.2;
 let currentSpeed=BASE_SPEED;
 
 let audioCtx=null;
@@ -1270,8 +1270,8 @@ function update(dt,now){
  dt=Math.min(Math.max(dt,1/240),.035);
  const previousX=player.x,previousY=player.y,previousZ=player.z;
  const steering=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- const targetV=steering*17.2;
- player.vx+=(targetV-player.vx)*Math.min(1,dt*10.5);
+ const targetV=steering*19.2;
+ player.vx+=(targetV-player.vx)*Math.min(1,dt*12.0);
  player.x+=player.vx*dt;
  player.x=Math.max(-4.72,Math.min(4.72,player.x));
  // Smooth difficulty ramp: the marble accelerates continuously from the opening to the finish.
