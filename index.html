@@ -65,7 +65,11 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
 #soundToggle{position:absolute;right:20px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #5acfff77;border-radius:8px;background:#071729e8;color:#bfefff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
 #fullscreenToggle{position:absolute;right:205px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #69e5ff77;border-radius:8px;background:#071729e8;color:#c9f7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
 #musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
-.target-rule{margin:8px 0 0!important;color:#ffe29b!important;font-weight:800!important}\n.target-status{margin:10px auto 12px;padding:10px 12px;border-radius:9px;font:900 12px Orbitron;letter-spacing:1.1px}\n.target-status.success{color:#8dffd5;border:1px solid #43e6b688;background:#0a382bb8;text-shadow:0 0 15px #42ffbf66}\n.target-status.miss{color:#ffc77d;border:1px solid #ffae5577;background:#40231399}\n.finish-score{font-size:15px;color:#c8e7f8;margin:8px}
+.target-rule{margin:8px 0 0!important;color:#ffe29b!important;font-weight:800!important}
+.target-status{margin:10px auto 12px;padding:10px 12px;border-radius:9px;font:900 12px Orbitron;letter-spacing:1.1px}
+.target-status.success{color:#8dffd5;border:1px solid #43e6b688;background:#0a382bb8;text-shadow:0 0 15px #42ffbf66}
+.target-status.miss{color:#ffc77d;border:1px solid #ffae5577;background:#40231399}
+.finish-score{font-size:15px;color:#c8e7f8;margin:8px}
 .finish-score b{color:#72f0d0;font:900 23px Orbitron}
 .finish-meta{font-size:10px;color:#9cb8ce}
 .finish-breakdown{max-width:340px;margin:10px auto;padding:9px 12px;border:1px solid #ffffff18;border-radius:9px;background:#08192a;font-size:11px;color:#a9c4d9}
@@ -265,7 +269,8 @@ const cyanLight=new THREE.PointLight(0x16cfff,38,125);cyanLight.position.set(0,8
 const purpleLight=new THREE.PointLight(0xb341ff,35,145);purpleLight.position.set(0,7,-470);scene.add(purpleLight);
 const skylineGlow=new THREE.PointLight(0xff286f,46,260);skylineGlow.position.set(-35,28,-270);scene.add(skylineGlow);
 const skylineBlue=new THREE.PointLight(0x168cff,42,260);skylineBlue.position.set(42,25,-690);scene.add(skylineBlue);
-\nconst M=(c,metal=.25const M=(c,metal=.25,rough=.4,em=0)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:1.15});
+
+const M=(c,metal=.25,rough=.4,em=0)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:1.15});
 const floorMat=M(0x14273d,.72,.3), railMat=M(0x496783,.85,.24), darkMat=M(0x091626,.85,.35);
 const redMat=new THREE.MeshStandardMaterial({color:0xff3c4f,emissive:0x9a0018,emissiveIntensity:1.35,metalness:.35,roughness:.28});
 const orangeMat=new THREE.MeshStandardMaterial({color:0xffaa28,emissive:0xa94300,emissiveIntensity:1.0,metalness:.4,roughness:.28});
@@ -429,7 +434,8 @@ function updateWorldLighting(progress){
  sunDisc.material.opacity=.94*(1-night);
  sunGlow.material.opacity=.2*(1-night);
 }
-\nfunction deckSegment(highZ,lowZ){function deckSegment(highZ,lowZ){
+
+function deckSegment(highZ,lowZ){
  const len=highZ-lowZ;if(len<1)return;
  box(0,-.39,(highZ+lowZ)/2,11.2,.78,len,floorMat);
  for(const x of [-5.34,5.34])box(x,.13,(highZ+lowZ)/2,.11,.18,len,cyanMat,false);
