@@ -805,7 +805,7 @@ function musicSnare(when){
  osc.connect(gain);gain.connect(musicCompressor||audioCtx.destination);osc.start(when);osc.stop(when+.11);
 }
 function musicHat(when,accent=false){
- musicNoise(when,.035,accent?.010:.005,'highpass',7200);
+ musicNoise(when,.035,accent ? 0.010 : 0.005,'highpass',7200);
 }
 function musicTick(){
  musicTimer=null;
