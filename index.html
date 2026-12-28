@@ -720,7 +720,7 @@ function startBackgroundMusic(){
  }
 }
 function stopBackgroundMusic(){
- if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null;}
+ if(musicTimer!==null){clearTimeout(musicTimer);musicTimer=null;}
 }
 
 function playSound(kind){
