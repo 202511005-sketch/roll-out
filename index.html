@@ -63,7 +63,8 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
 .leader-count{text-align:center;margin:-1px 0 7px;color:#8fb4ce;font:600 9px Orbitron;letter-spacing:1px}
 .rank-empty{display:block;text-align:center;padding:12px;color:#91abc0;font-size:11px}
 #soundToggle{position:absolute;right:20px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #5acfff77;border-radius:8px;background:#071729e8;color:#bfefff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
-#fullscreenToggle{position:absolute;right:205px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #69e5ff77;border-radius:8px;background:#071729e8;color:#c9f7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}\n#musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
+#fullscreenToggle{position:absolute;right:205px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #69e5ff77;border-radius:8px;background:#071729e8;color:#c9f7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
+#musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
 .finish-score{font-size:15px;color:#c8e7f8;margin:8px}
 .finish-score b{color:#72f0d0;font:900 23px Orbitron}
 .finish-meta{font-size:10px;color:#9cb8ce}
@@ -92,7 +93,8 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
  #hint{display:none}
  #touchControls{display:flex}
  #mobileHelp{display:block}
- #musicToggle{right:8px;bottom:auto;top:74px;padding:7px 8px;font-size:7px}\n #fullscreenToggle{right:8px;bottom:auto;top:142px;padding:7px 8px;font-size:7px}
+ #musicToggle{right:8px;bottom:auto;top:74px;padding:7px 8px;font-size:7px}
+ #fullscreenToggle{right:8px;bottom:auto;top:142px;padding:7px 8px;font-size:7px}
  #soundToggle{right:8px;bottom:auto;top:108px;padding:7px 8px;font-size:7px}
  .panel{width:94vw;max-height:88dvh;padding:17px 13px;border-radius:15px}
  .panel h1{font-size:clamp(29px,9vw,42px)}
@@ -129,7 +131,8 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
  </div>
  <div id="progress"><div id="bar"></div></div>
  <div id="hint">← → / A D 좌우 이동　·　SPACE 점프　·　R 재시작</div>
- <button id="fullscreenToggle" type="button">FULL SCREEN</button>\n <button id="musicToggle" type="button">MUSIC ON</button>
+ <button id="fullscreenToggle" type="button">FULL SCREEN</button>
+ <button id="musicToggle" type="button">MUSIC ON</button>
  <button id="soundToggle" type="button">SFX ON</button>
 </div>
 
@@ -1045,7 +1048,10 @@ function animate(now){
  camera.fov=74+Math.min(20,(currentSpeed-BASE_SPEED)*.52);camera.updateProjectionMatrix();
  renderer.render(scene,camera);
 }
-\n$('fullscreenToggle').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenToggle').textContent='EXIT FULL';}else{await document.exitFullscreen();$('fullscreenToggle').textContent='FULL SCREEN';}}catch(error){$('fullscreenToggle').textContent='USE LANDSCAPE';}};\ndocument.addEventListener('fullscreenchange',()=>{$('fullscreenToggle').textContent=document.fullscreenElement?'EXIT FULL':'FULL SCREEN';});\n$('start').onclick=()=>{
+
+$('fullscreenToggle').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenToggle').textContent='EXIT FULL';}else{await document.exitFullscreen();$('fullscreenToggle').textContent='FULL SCREEN';}}catch(error){$('fullscreenToggle').textContent='USE LANDSCAPE';}};
+document.addEventListener('fullscreenchange',()=>{$('fullscreenToggle').textContent=document.fullscreenElement?'EXIT FULL':'FULL SCREEN';});
+$('start').onclick=()=>{
  const entered=$('playerName').value.trim().slice(0,12);
  // A name is optional: never block the Start button on mobile.
  playerName=entered||'PLAYER';$('nameError').textContent='';
