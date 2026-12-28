@@ -65,7 +65,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
 #soundToggle{position:absolute;right:20px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #5acfff77;border-radius:8px;background:#071729e8;color:#bfefff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
 #fullscreenToggle{position:absolute;right:205px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #69e5ff77;border-radius:8px;background:#071729e8;color:#c9f7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
 #musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
-.finish-score{font-size:15px;color:#c8e7f8;margin:8px}
+.target-rule{margin:8px 0 0!important;color:#ffe29b!important;font-weight:800!important}\n.target-status{margin:10px auto 12px;padding:10px 12px;border-radius:9px;font:900 12px Orbitron;letter-spacing:1.1px}\n.target-status.success{color:#8dffd5;border:1px solid #43e6b688;background:#0a382bb8;text-shadow:0 0 15px #42ffbf66}\n.target-status.miss{color:#ffc77d;border:1px solid #ffae5577;background:#40231399}\n.finish-score{font-size:15px;color:#c8e7f8;margin:8px}
 .finish-score b{color:#72f0d0;font:900 23px Orbitron}
 .finish-meta{font-size:10px;color:#9cb8ce}
 .finish-breakdown{max-width:340px;margin:10px auto;padding:9px 12px;border:1px solid #ffffff18;border-radius:9px;background:#08192a;font-size:11px;color:#a9c4d9}
@@ -127,7 +127,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
   <div class="stat"><label>KM/H</label><b id="speed">0</b></div>
   <div class="stat"><label>COINS</label><b id="gems">0 / 48</b></div>
   <div class="stat"><label>FALLS</label><b id="deaths">0</b></div>
-  <div class="stat"><label>SCORE</label><b id="score">0000</b></div>
+  <div class="stat"><label>SCORE / 10K</label><b id="score">0000</b></div>
  </div>
  <div id="progress"><div id="bar"></div></div>
  <div id="hint">← → / A D 좌우 이동　·　SPACE 점프　·　R 재시작</div>
@@ -149,7 +149,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
  <div class="panel">
   <div class="kicker">FAST ROLLING ARCADE</div>
   <h1 id="headline">ROLL OUT</h1>
-  <p id="desc">구슬은 자동으로 빠르게 굴러가!<br>좌우로 장애물을 피하고, 노란색은 낮은 막대, 보라색은 트랙 전체가 사라지는 낭떠러지야. 둘 다 SPACE로 넘어!<br>골드 코인 48개를 모으면서 결승선까지 질주해! 진행할수록 속도가 155→281km/h까지 점점 빨라져.</p>
+  <p id="desc">구슬은 자동으로 빠르게 굴러가!<br>좌우로 장애물을 피하고, 노란색은 낮은 막대, 보라색은 트랙 전체가 사라지는 낭떠러지야. 둘 다 SPACE로 넘어!<br>골드 코인 48개와 회피 점수를 모아 결승선까지 질주해! 진행할수록 155→281km/h까지 빨라지고, 해가 지면서 도시의 조명이 켜져. 최종 합산 점수 10,000점을 초과하면 성공!</p>
   <div class="controls"><span class="key">PC: A / D · ← → 회피</span><span class="key">SPACE 점프</span><span class="key">모바일: 화면 버튼</span></div>
   <div class="hazard-guide">
    <div class="hazard-title">OBSTACLE GUIDE</div>
@@ -170,7 +170,7 @@ button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14
    <div><span>측면 피스톤 / 롤러 / 레이저</span><b>+150 / +145 / +140</b></div>
    <div><span>골드 코인 / 체크포인트</span><b>+220 / +450</b></div>
    <div><span>낙하·충돌 1회</span><b class="minus">−450</b></div>
-   <p>시간 보정: 68초 기준, 빠르면 가산·늦으면 감점 (최대 +1,500 / 최소 −900)</p>
+   <p>시간 보정: 68초 기준, 빠르면 가산·늦으면 감점 (최대 +1,500 / 최소 −900)</p><p class="target-rule">최종 합산 점수 10,000점 초과 시 성공! (획득 점수 + 시간 보정 − 낙하·충돌 감점)</p>
   </div>
   <label class="name-label" for="playerName">PLAYER NAME</label>
   <input id="playerName" maxlength="12" autocomplete="off" placeholder="이름을 입력해 줘">
@@ -210,53 +210,62 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 document.body.appendChild(renderer.domElement);
 
-const skyDome = new THREE.Mesh(
- new THREE.SphereGeometry(1150,40,28),
- new THREE.ShaderMaterial({
-  side:THREE.BackSide,depthWrite:false,
-  vertexShader:`varying vec3 vSkyDir; void main(){vSkyDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-  fragmentShader:`varying vec3 vSkyDir; void main(){
-   float h=normalize(vSkyDir).y;
-   vec3 top=vec3(0.018,0.045,0.105);
-   vec3 mid=vec3(0.075,0.075,0.17);
-   vec3 horizon=vec3(0.30,0.055,0.19);
-   vec3 lower=vec3(0.035,0.055,0.11);
-   vec3 c=mix(lower,mid,smoothstep(-0.5,0.08,h));
-   c=mix(c,top,smoothstep(0.08,0.72,h));
-   float glow=exp(-pow((h-0.015)*8.0,2.0));
-   c+=vec3(0.34,0.055,0.18)*glow*0.75;
-   float cyanHaze=exp(-pow((h-0.10)*15.0,2.0));
-   c+=vec3(0.025,0.12,0.19)*cyanHaze*0.45;
-   gl_FragColor=vec4(c,1.0);
-  }`
- })
-);
-skyDome.renderOrder=-100;
-scene.add(skyDome);
+const skyMaterial = new THREE.ShaderMaterial({
+ uniforms:{uProgress:{value:0}},
+ side:THREE.BackSide,depthWrite:false,
+ vertexShader:`varying vec3 vSkyDir; void main(){vSkyDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`uniform float uProgress; varying vec3 vSkyDir; void main(){
+  float h=normalize(vSkyDir).y;
+  float dusk=smoothstep(0.02,0.62,uProgress);
+  float night=smoothstep(0.48,1.0,uProgress);
+  vec3 dayTop=vec3(0.22,0.39,0.55);
+  vec3 duskTop=vec3(0.18,0.095,0.22);
+  vec3 nightTop=vec3(0.012,0.022,0.062);
+  vec3 dayHorizon=vec3(0.92,0.62,0.39);
+  vec3 duskHorizon=vec3(1.0,0.23,0.105);
+  vec3 nightHorizon=vec3(0.035,0.045,0.105);
+  vec3 top=mix(dayTop,duskTop,dusk);
+  top=mix(top,nightTop,night);
+  vec3 horizon=mix(dayHorizon,duskHorizon,dusk);
+  horizon=mix(horizon,nightHorizon,night);
+  vec3 low= mix(vec3(0.33,0.34,0.40),vec3(0.025,0.035,0.09),night);
+  vec3 c=mix(low,horizon,smoothstep(-0.55,0.02,h));
+  c=mix(c,top,smoothstep(0.035,0.78,h));
+  float sunGlow=exp(-pow((h-0.005)*7.5,2.0))*(1.0-night*.92);
+  c+=vec3(0.42,0.11,0.045)*sunGlow;
+  float cityHaze=exp(-pow((h-0.13)*13.0,2.0));
+  c+=vec3(0.025,0.11,0.16)*cityHaze*(0.25+night*.55);
+  gl_FragColor=vec4(c,1.0);
+ }`
+});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1150,48,32),skyMaterial);
+skyDome.renderOrder=-100;scene.add(skyDome);
 const starPositions=[];
-for(let i=0;i<620;i++){
- const y=Math.random()*1.45-0.2, a=Math.random()*Math.PI*2;
- const r=Math.sqrt(1-y*y)*930;
+for(let i=0;i<900;i++){
+ const y=Math.random()*1.5-.25,a=Math.random()*Math.PI*2,r=Math.sqrt(1-y*y)*930;
  starPositions.push(Math.cos(a)*r,y*930,Math.sin(a)*r);
 }
 const starGeo=new THREE.BufferGeometry();
 starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
-const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x9dcaff,size:1.35,sizeAttenuation:false,transparent:true,opacity:.66,depthWrite:false}));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb6d6ff,size:1.45,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false}));
 stars.renderOrder=-90;scene.add(stars);
-
-scene.add(new THREE.HemisphereLight(0x9bbaff,0x21102d,1.85));
-const keyLight = new THREE.DirectionalLight(0xe3f5ff,2.5);
-keyLight.position.set(-16,26,16); keyLight.castShadow=true;
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(13.5,36,28),new THREE.MeshBasicMaterial({color:0xffd9a2,transparent:true,opacity:.94,depthWrite:false}));
+const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(20,36,28),new THREE.MeshBasicMaterial({color:0xff7549,transparent:true,opacity:.18,depthWrite:false}));
+scene.add(sunGlow);scene.add(sunDisc);
+const dayFogColor=new THREE.Color(0x988c9c),duskFogColor=new THREE.Color(0x57435f),nightFogColor=new THREE.Color(0x0b1027);
+const dayKeyColor=new THREE.Color(0xffe2bd),nightKeyColor=new THREE.Color(0x6276ad);
+const hemiLight=new THREE.HemisphereLight(0xb6d8f0,0x3c2735,1.85);scene.add(hemiLight);
+const keyLight=new THREE.DirectionalLight(0xffe2bd,2.5);
+keyLight.position.set(-16,26,16);keyLight.castShadow=true;
 keyLight.shadow.mapSize.set(2048,2048);
-keyLight.shadow.camera.left=-18; keyLight.shadow.camera.right=18;
-keyLight.shadow.camera.top=35; keyLight.shadow.camera.bottom=-35;
+keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;
+keyLight.shadow.camera.top=35;keyLight.shadow.camera.bottom=-35;
 scene.add(keyLight);
-const cyanLight = new THREE.PointLight(0x16cfff,38,125); cyanLight.position.set(0,8,-60); scene.add(cyanLight);
-const purpleLight = new THREE.PointLight(0xb341ff,35,145); purpleLight.position.set(0,7,-470); scene.add(purpleLight);
-const skylineGlow = new THREE.PointLight(0xff286f,46,260); skylineGlow.position.set(-35,28,-270); scene.add(skylineGlow);
-const skylineBlue = new THREE.PointLight(0x168cff,42,260); skylineBlue.position.set(42,25,-690); scene.add(skylineBlue);
-
-const M=(c,metal=.25,rough=.4,em=0)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:1.15});
+const cyanLight=new THREE.PointLight(0x16cfff,38,125);cyanLight.position.set(0,8,-60);scene.add(cyanLight);
+const purpleLight=new THREE.PointLight(0xb341ff,35,145);purpleLight.position.set(0,7,-470);scene.add(purpleLight);
+const skylineGlow=new THREE.PointLight(0xff286f,46,260);skylineGlow.position.set(-35,28,-270);scene.add(skylineGlow);
+const skylineBlue=new THREE.PointLight(0x168cff,42,260);skylineBlue.position.set(42,25,-690);scene.add(skylineBlue);
+\nconst M=(c,metal=.25const M=(c,metal=.25,rough=.4,em=0)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:1.15});
 const floorMat=M(0x14273d,.72,.3), railMat=M(0x496783,.85,.24), darkMat=M(0x091626,.85,.35);
 const redMat=new THREE.MeshStandardMaterial({color:0xff3c4f,emissive:0x9a0018,emissiveIntensity:1.35,metalness:.35,roughness:.28});
 const orangeMat=new THREE.MeshStandardMaterial({color:0xffaa28,emissive:0xa94300,emissiveIntensity:1.0,metalness:.4,roughness:.28});
@@ -280,75 +289,147 @@ const START_Z=12, END_Z=-1970, COURSE_LENGTH=START_Z-END_Z;
 const GAP_ZS=[-420,-1230,-1680], GAP_LEN=13;
 const gaps=GAP_ZS.map(z=>({z,len:GAP_LEN,passed:false}));
 
-// NIGHT CITY ENVIRONMENT: layered towers, glowing windows and a lit urban floor.
-const cityGroundMat=M(0x10172b,.78,.42,0x050b1a);
-const cityWallA=M(0x17223b,.78,.38,0x080f25);
-const cityWallB=M(0x20213a,.72,.4,0x100d25);
-const cityWallC=M(0x11263b,.8,.34,0x07192a);
-const cityRoof=M(0x41516f,.86,.3,0x111b31);
-const cityNeonCyan=new THREE.MeshStandardMaterial({color:0x54dcff,emissive:0x087ba9,emissiveIntensity:2.4,metalness:.42,roughness:.22});
-const cityNeonPink=new THREE.MeshStandardMaterial({color:0xff62ae,emissive:0x9b145d,emissiveIntensity:2.1,metalness:.38,roughness:.24});
-const cityGround=box(0,-12.1,(70+END_Z-80)/2,185,.9,70-(END_Z-80),cityGroundMat,false);
-for(let z=40;z>END_Z-45;z-=72){
- for(const side of [-1,1]){
-  box(side*11.2,-11.58,z,.10,.035,30,side===1?cityNeonCyan:cityNeonPink,false);
-  box(side*74,-11.58,z,2.0,.06,1.8,cityRoof,false);
- }
-}
-const cityWindowGeo=new THREE.BoxGeometry(.48,.7,.075);
-const cityWindowMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x55bfff,emissiveIntensity:2.15,metalness:.12,roughness:.3});
-const cityWindows=new THREE.InstancedMesh(cityWindowGeo,cityWindowMat,10500);
+// EXPANDED NIGHT CITY: close mid-rise blocks, layered skyscrapers, skybridges and street lamps.
+const cityGroundMat=M(0x252337,.78,.46,0x080b18);
+const cityWallA=M(0x263049,.78,.38,0x090f24);
+const cityWallB=M(0x342943,.72,.4,0x100c24);
+const cityWallC=M(0x1d3548,.8,.34,0x07192a);
+const cityRoof=M(0x56617c,.86,.3,0x111b31);
+const cityNeonCyan=new THREE.MeshStandardMaterial({color:0x62e5ff,emissive:0x087ba9,emissiveIntensity:.5,metalness:.42,roughness:.22});
+const cityNeonPink=new THREE.MeshStandardMaterial({color:0xff72b7,emissive:0x9b145d,emissiveIntensity:.5,metalness:.38,roughness:.24});
+const cityGround=box(0,-12.1,-990,210,.9,2180,cityGroundMat,false);
+const cityWindowGeo=new THREE.BoxGeometry(.48,.72,.075);
+const cityWindowMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x7dbbff,emissiveIntensity:.18,metalness:.1,roughness:.32});
+const cityWindows=new THREE.InstancedMesh(cityWindowGeo,cityWindowMat,26000);
 cityWindows.frustumCulled=false;
 const cityDummy=new THREE.Object3D();
-let cityWindowCount=0;
-for(const side of [-1,1]){
- let towerIndex=0;
- for(let z=58;z>END_Z-40;z-=34+Math.random()*18,towerIndex++){
-  const width=8+Math.random()*10;
-  const height=17+Math.random()*48;
-  const depth=10+Math.random()*17;
-  const x=side*(17+Math.random()*48);
-  const baseY=-11.62;
-  const wallMat=[cityWallA,cityWallB,cityWallC][towerIndex%3];
-  const tower=new THREE.Mesh(boxGeo,wallMat);
-  tower.position.set(x,baseY+height/2,z);
-  tower.scale.set(width,height,depth);
-  tower.castShadow=true;tower.receiveShadow=true;scene.add(tower);
-  box(x,baseY+height+.12,z,width*.88,.24,depth*.86,cityRoof,false);
-  box(x-side*(width/2+.05),baseY+height*.53,z,.12,height*.78,.15,side===1?cityNeonPink:cityNeonCyan,false);
-  box(x+side*(width/2+.05),baseY+height*.38,z,.10,height*.54,.12,cityRoof,false);
-  const cols=Math.max(3,Math.floor(width/1.45));
-  const rows=Math.max(3,Math.floor((height-3.2)/2.8));
-  const frontZ=z+depth/2+.07;
-  for(let row=0;row<rows;row++){
-   for(let col=0;col<cols;col++){
-    if(Math.random()<.19 || cityWindowCount>=10500)continue;
-    cityDummy.position.set(x+(col-(cols-1)/2)*1.42,baseY+2.0+row*2.75,frontZ);
-    cityDummy.rotation.set(0,0,0);
-    cityDummy.scale.set(1,1,1);
-    cityDummy.updateMatrix();
-    cityWindows.setMatrixAt(cityWindowCount,cityDummy.matrix);
-    cityWindows.setColorAt(cityWindowCount,Math.random()>.78?new THREE.Color(0xff79c4):new THREE.Color(0x65cfff));
-    cityWindowCount++;
-   }
+let cityWindowCount=0,cityTowerCount=0;
+function addCityTower(side,x,z,width,height,depth,zone,index){
+ const baseY=-11.62;
+ const mats=[cityWallA,cityWallB,cityWallC];
+ const tower=new THREE.Mesh(boxGeo,mats[(index+zone)%mats.length]);
+ tower.position.set(x,baseY+height/2,z);tower.scale.set(width,height,depth);
+ tower.castShadow=false;tower.receiveShadow=false;scene.add(tower);
+ box(x,baseY+height+.12,z,width*.9,.24,depth*.88,cityRoof,false);
+ const trimMat=(index+zone)%2?cityNeonCyan:cityNeonPink;
+ box(x-side*(width/2+.07),baseY+height*.48,z,.13,height*.82,.16,trimMat,false);
+ box(x+side*(width/2+.07),baseY+height*.35,z,.10,height*.6,.12,cityRoof,false);
+ // Repeating windows on the face looking toward the race camera.
+ const cols=Math.max(2,Math.floor(width/1.35));
+ const rows=Math.max(3,Math.floor((height-2.6)/2.35));
+ const frontZ=z+depth/2+.075;
+ for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+   if(Math.random()<.17||cityWindowCount>=26000)continue;
+   cityDummy.position.set(x+(col-(cols-1)/2)*1.28,baseY+1.8+row*2.25,frontZ);
+   cityDummy.rotation.set(0,0,0);cityDummy.scale.set(1,1,1);cityDummy.updateMatrix();
+   cityWindows.setMatrixAt(cityWindowCount,cityDummy.matrix);
+   cityWindows.setColorAt(cityWindowCount,Math.random()>.82?new THREE.Color(0xffb978):Math.random()>.5?new THREE.Color(0x62cfff):new THREE.Color(0xb1a4ff));
+   cityWindowCount++;
   }
-  if(towerIndex%5===1){
-   const signMat=towerIndex%2?cityNeonPink:cityNeonCyan;
-   box(x,baseY+height*.68,frontZ+.08,width*.52,1.25,.12,signMat,false);
-   box(x,baseY+height*.68-0.82,frontZ+.08,width*.34,.08,.13,cityRoof,false);
-  }
+ }
+ // Large facade signs break up the repeated tower shapes.
+ if(index%3===0){
+  const signMat=index%2?cityNeonPink:cityNeonCyan;
+  box(x,baseY+height*.68,frontZ+.14,width*.58,1.45,.14,signMat,false);
+  box(x,baseY+height*.68-.98,frontZ+.15,width*.38,.09,.15,cityRoof,false);
+ }
+ if(index%5===2){
+  const antenna=cyl(x,baseY+height+2.2,z,.055,.055,4.4,cityNeonCyan,8);
+  antenna.castShadow=false;
+  box(x,baseY+height+4.45,z,.46,.12,.46,cityNeonPink,false);
+ }
+ cityTowerCount++;
+}
+// Three depth layers: dense street blocks, medium towers and a distant skyline.
+for(let z=54,index=0;z>END_Z-45;z-=24+Math.random()*9,index++){
+ for(const side of [-1,1]){
+  addCityTower(side,side*(11.8+Math.random()*4.5),z+(Math.random()-.5)*9,5.5+Math.random()*4.5,9+Math.random()*17,10+Math.random()*9,0,index);
+  addCityTower(side,side*(19+Math.random()*19),z-5-Math.random()*11,9+Math.random()*9,22+Math.random()*43,13+Math.random()*14,1,index+1);
+  if(index%2===0) addCityTower(side,side*(42+Math.random()*34),z-9-Math.random()*14,12+Math.random()*14,38+Math.random()*63,15+Math.random()*20,2,index+2);
  }
 }
 cityWindows.count=cityWindowCount;
 cityWindows.instanceMatrix.needsUpdate=true;
 if(cityWindows.instanceColor)cityWindows.instanceColor.needsUpdate=true;
-scene.add(cityWindows);
-const distantMoon=new THREE.Mesh(new THREE.SphereGeometry(20,32,24),new THREE.MeshBasicMaterial({color:0x9a4dcb,transparent:true,opacity:.24}));
-distantMoon.position.set(-112,76,-590);scene.add(distantMoon);
-const moonHalo=new THREE.Mesh(new THREE.SphereGeometry(28,32,24),new THREE.MeshBasicMaterial({color:0xd52b83,transparent:true,opacity:.055,side:THREE.BackSide}));
-moonHalo.position.copy(distantMoon.position);scene.add(moonHalo);
-
-function deckSegment(highZ,lowZ){
+// Elevated transit bridges and illuminated building-to-building skyways.
+for(let z=-175,idx=0;z>END_Z;z-=355,idx++){
+ const bridgeMat=idx%2?cityNeonPink:cityNeonCyan;
+ box(0,22,z,104,.66,3.2,cityRoof,false);
+ box(0,22.42,z,98,.08,.14,bridgeMat,false);
+ box(0,18.9,z,93,.22,1.0,cityWallB,false);
+ for(const side of [-1,1]){
+  box(side*48,5.2,z,.65,33.5,1.4,cityWallC,false);
+  box(side*48,22.2,z,.82,1.0,1.8,bridgeMat,false);
+  box(side*38,24.4,z,.10,3.4,.15,bridgeMat,false);
+ }
+}
+// Rooftop billboards and distant neon pylons.
+for(let z=-85,idx=0;z>END_Z;z-=215,idx++){
+ for(const side of [-1,1]){
+  const x=side*(14+idx%2*3);
+  box(x,10.8,z,5.8,3.8,.34,cityWallB,false);
+  box(x,11.0,z+.2,4.9,2.5,.10,idx%2?cityNeonPink:cityNeonCyan,false);
+  box(x,8.7,z,.18,3.9,.18,cityRoof,false);
+ }
+}
+// Street lamps switch on progressively as the sun drops.
+const lampPoleMat=M(0x69728a,.88,.32),lampArmMat=M(0x8b91a7,.8,.3);
+const lampBulbMat=new THREE.MeshStandardMaterial({color:0xffd6a0,emissive:0xffa64c,emissiveIntensity:.08,metalness:.12,roughness:.24});
+const streetLampSets=[];
+for(let z=22,index=0;z>END_Z;z-=108,index++){
+ const bulbs=[];
+ for(const side of [-1,1]){
+  const px=side*6.18;
+  const pole=cyl(px,3.15,z,.07,.095,6.3,lampPoleMat,10);pole.castShadow=false;
+  box(side*5.83,6.2,z,.82,.11,.15,lampArmMat,false);
+  const bulb=box(side*5.38,6.08,z,.62,.12,.34,lampBulbMat,false);
+  bulbs.push(bulb);
+ }
+ const lights=[];
+ if(index%2===0){
+  const side=index%4===0?1:-1;
+  const point=new THREE.PointLight(0xffb66a,0,34,2.0);
+  point.position.set(side*4.9,5.55,z);scene.add(point);lights.push(point);
+ }
+ const lampProgress=(START_Z-z)/COURSE_LENGTH;
+ streetLampSets.push({progress:lampProgress,bulbs,lights});
+}
+const sunsetSunStart=new THREE.Color(0xfff0c8),sunsetSunEnd=new THREE.Color(0xf06a4b);
+const dayFog=new THREE.Color(0x988c9c),duskFog=new THREE.Color(0x57435f),nightFog=new THREE.Color(0x0b1027);
+const dayHemisphere=new THREE.Color(0xb6d8f0),nightHemisphere=new THREE.Color(0x27304f);
+const dayGroundLight=new THREE.Color(0x3c2735),nightGroundLight=new THREE.Color(0x080b1b);
+const dayDirectional=new THREE.Color(0xffe2bd),nightDirectional=new THREE.Color(0x6276ad);
+function smooth01(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+function updateWorldLighting(progress){
+ const dusk=smooth01(.04,.72,progress);
+ const night=smooth01(.50,1.0,progress);
+ skyMaterial.uniforms.uProgress.value=progress;
+ stars.material.opacity=.92*night;
+ scene.fog.color.copy(dayFog).lerp(duskFog,dusk).lerp(nightFog,night);
+ hemiLight.color.copy(dayHemisphere).lerp(nightHemisphere,night);
+ hemiLight.groundColor.copy(dayGroundLight).lerp(nightGroundLight,night);
+ hemiLight.intensity=1.85-night*.82;
+ keyLight.color.copy(dayDirectional).lerp(nightDirectional,night);
+ keyLight.intensity=2.45-dusk*1.55-night*.45;
+ cityWindows.material.emissiveIntensity=.16+night*2.65;
+ cityNeonCyan.emissiveIntensity=.35+night*2.9;
+ cityNeonPink.emissiveIntensity=.35+night*2.55;
+ lampBulbMat.emissiveIntensity=.08+night*3.0;
+ streetLampSets.forEach(lamp=>{
+  const trigger=.24+lamp.progress*.45;
+  const lit=smooth01(trigger,trigger+.075,progress);
+  lamp.lights.forEach(light=>{light.intensity=lit*5.8;});
+  lamp.bulbs.forEach(bulb=>{bulb.material=lampBulbMat;});
+ });
+ const sunY=42-progress*57;
+ sunDisc.position.set(-31,sunY,player.z-248);
+ sunGlow.position.copy(sunDisc.position);
+ sunDisc.material.color.copy(sunsetSunStart).lerp(sunsetSunEnd,dusk);
+ sunDisc.material.opacity=.94*(1-night);
+ sunGlow.material.opacity=.2*(1-night);
+}
+\nfunction deckSegment(highZ,lowZ){function deckSegment(highZ,lowZ){
  const len=highZ-lowZ;if(len<1)return;
  box(0,-.39,(highZ+lowZ)/2,11.2,.78,len,floorMat);
  for(const x of [-5.34,5.34])box(x,.13,(highZ+lowZ)/2,.11,.18,len,cyanMat,false);
@@ -707,6 +788,9 @@ let currentSpeed=BASE_SPEED;
 let audioCtx=null;
 let audioMaster=null;
 let musicCompressor=null;
+let musicDelay=null;
+let musicDelayWet=null;
+let musicDelayFeedback=null;
 let soundEnabled=true;
 function ensureAudio(){
  if(!soundEnabled&&!musicEnabled)return false;
@@ -726,7 +810,13 @@ function ensureAudio(){
    musicCompressor.release.value=.18;
    audioMaster=audioCtx.createGain();
    audioMaster.gain.value=.68;
+   musicDelay=audioCtx.createDelay(1.0);musicDelay.delayTime.value=.42;
+   musicDelayWet=audioCtx.createGain();musicDelayWet.gain.value=.13;
+   musicDelayFeedback=audioCtx.createGain();musicDelayFeedback.gain.value=.22;
    musicCompressor.connect(audioMaster);
+   musicCompressor.connect(musicDelay);
+   musicDelay.connect(musicDelayWet);musicDelayWet.connect(audioMaster);
+   musicDelay.connect(musicDelayFeedback);musicDelayFeedback.connect(musicDelay);
    audioMaster.connect(audioCtx.destination);
   }
   // resume() is called synchronously from the Start / Music button gesture.
@@ -786,49 +876,60 @@ function musicKick(when){
  osc.start(when);osc.stop(when+.21);
 }
 
-function musicNoise(when,duration,volume,filterType,frequency){
+function musicPad(freq,when,duration,volume,detune=0){
+ if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
+ const oscA=audioCtx.createOscillator(),oscB=audioCtx.createOscillator();
+ const filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ oscA.type='triangle';oscB.type='sawtooth';
+ oscA.frequency.setValueAtTime(freq,when);
+ oscB.frequency.setValueAtTime(freq*1.003,when);
+ oscA.detune.setValueAtTime(detune,when);oscB.detune.setValueAtTime(-detune-4,when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(720,when);filter.Q.value=.45;
+ gain.gain.setValueAtTime(.0001,when);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+Math.min(1.35,duration*.28));
+ gain.gain.setValueAtTime(volume*.78,when+duration*.68);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ oscA.connect(filter);oscB.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ oscA.start(when);oscB.start(when);
+ oscA.stop(when+duration+.05);oscB.stop(when+duration+.05);
+}
+function musicAir(when,duration,volume){
  if(!audioCtx||!musicEnabled||audioCtx.state!=='running'||!noiseBuffer)return;
  const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- source.buffer=noiseBuffer;filter.type=filterType;filter.frequency.setValueAtTime(frequency,when);
- filter.Q.value=.7;gain.gain.setValueAtTime(.0001,when);
- gain.gain.exponentialRampToValueAtTime(volume,when+.004);
+ source.buffer=noiseBuffer;source.loop=true;
+ filter.type='lowpass';filter.frequency.setValueAtTime(1150,when);
+ gain.gain.setValueAtTime(.0001,when);
+ gain.gain.exponentialRampToValueAtTime(volume,when+1.0);
+ gain.gain.setValueAtTime(volume*.65,when+duration*.65);
  gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
  source.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
- source.start(when);source.stop(when+duration+.01);
-}
-function musicSnare(when){
- musicNoise(when,.115,.035,'bandpass',1850);
- const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
- osc.type='triangle';osc.frequency.setValueAtTime(185,when);
- gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.025,when+.003);
- gain.gain.exponentialRampToValueAtTime(.0001,when+.095);
- osc.connect(gain);gain.connect(musicCompressor||audioCtx.destination);osc.start(when);osc.stop(when+.11);
-}
-function musicHat(when,accent=false){
- musicNoise(when,.035,accent ? 0.010 : 0.005,'highpass',7200);
+ source.start(when);source.stop(when+duration+.1);
 }
 function musicTick(){
  musicTimer=null;
  if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
- // Dark cyberpunk techno: no cheerful lead melody, just sub-bass, industrial percussion and minor-key pressure.
- const bass=[49,49,58.27,65.41,49,49,73.42,65.41];
- const step=musicStep%16,now=audioCtx.currentTime+.018;
- if(step%2===0){
-  const note=bass[(step>>1)%8];
-  musicNote(note,now,.28,.074,'sawtooth');
-  if(step===4||step===12)musicNote(note*2,now,.16,.022,'square');
+ // Original cinematic night-drive score: slow, wide minor-key pads with no kick, snare or heavy beat.
+ const progression=[
+  [55,82.41,110,130.81,164.81],
+  [49,73.42,98,116.54,146.83],
+  [43.65,65.41,87.31,103.83,130.81],
+  [46.25,69.30,92.50,110,138.59]
+ ];
+ const bar=Math.floor(musicStep/8)%progression.length;
+ const beat=musicStep%8,now=audioCtx.currentTime+.035;
+ if(beat===0){
+  const chord=progression[bar];
+  musicPad(chord[0],now,5.0,.018,-3);
+  chord.slice(1).forEach((freq,i)=>musicPad(freq,now,4.65,i===0?.008:.0048,(i-2)*3));
+  musicAir(now,4.8,.0016);
  }
- if(step%4===0)musicKick(now);
- if(step%4===2)musicSnare(now);
- musicHat(now+.012,step%4===0);
- if(step===0||step===8){
-  const root=step===0?98:87.31;
-  musicNote(root,now,.92,.022,'sawtooth');
-  musicNote(root*1.498,now,.82,.012,'triangle',-7);
+ // A very quiet, low-register phrase emerges occasionally; no bright nursery-like melody.
+ if(beat===3||beat===7){
+  const phrase=[196,174.61,164.81,146.83];
+  musicPad(phrase[bar],now,1.8,.0026,2);
  }
- if(step===7||step===15)musicNoise(now,.07,.012,'bandpass',950);
  musicStep++;
- const tempo=Math.max(178,250-(currentSpeed-BASE_SPEED)*1.45);
+ const tempo=Math.max(425,620-(currentSpeed-BASE_SPEED)*4.7);
  musicTimer=window.setTimeout(musicTick,tempo);
 }
 function startBackgroundMusic(){
@@ -963,11 +1064,13 @@ function finishRun(){
  const timeAdjustment=Math.max(-900,Math.min(1500,Math.round((68-elapsed)*24)));
  const deathPenalty=deaths*450;
  const finalScore=Math.max(0,score+timeAdjustment-deathPenalty);
+ const targetAchieved=finalScore>10000;
  const rank=saveRecord(elapsed,finalScore,deaths,gemCount,score,timeAdjustment);
  const totalRecords=loadRecords().length;
- $('headline').textContent='COURSE CLEAR';
- $('desc').innerHTML='완주! 다음 플레이어의 기록도 도전해 봐.';
- $('result').innerHTML=`<div class="finish-score">최종 랭킹 점수 <b>${finalScore.toLocaleString('ko-KR')}점</b></div><div class="finish-breakdown"><span>획득 점수 <b>+${score.toLocaleString('ko-KR')}</b></span><span>시간 보정 <b>${timeAdjustment>=0?'+':''}${timeAdjustment.toLocaleString('ko-KR')}</b></span><span>낙하·충돌 ${deaths}회 <b class="minus">−${deathPenalty.toLocaleString('ko-KR')}</b></span></div><div class="finish-meta">기록 ${fmt(elapsed)} · 코인 ${gemCount}/48</div><div class="finish-rank">전체 ${totalRecords}명 중 ${rank}위</div>`;
+ $('headline').textContent=targetAchieved?'TARGET ACHIEVED':'COURSE FINISHED';
+ $('desc').innerHTML=targetAchieved?'목표 점수 10,000점을 넘겼어. 이번 주행은 성공이야!':'완주했지만 목표 점수에는 도달하지 못했어. 10,000점 초과에 다시 도전해 봐.';
+ const targetStatus=targetAchieved?'<div class="target-status success">SUCCESS · 10,000 POINTS CLEARED</div>':'<div class="target-status miss">TARGET MISSED · SCORE OVER 10,000 TO WIN</div>';
+ $('result').innerHTML=`${targetStatus}<div class="finish-score">최종 합산 점수 <b>${finalScore.toLocaleString('ko-KR')}점</b></div><div class="finish-breakdown"><span>획득 점수 <b>+${score.toLocaleString('ko-KR')}</b></span><span>시간 보정 <b>${timeAdjustment>=0?'+':''}${timeAdjustment.toLocaleString('ko-KR')}</b></span><span>낙하·충돌 ${deaths}회 <b class="minus">−${deathPenalty.toLocaleString('ko-KR')}</b></span></div><div class="finish-meta">기록 ${fmt(elapsed)} · 코인 ${gemCount}/48</div><div class="finish-rank">전체 ${totalRecords}명 중 ${rank}위</div>`;
  $('playerName').value='';
  $('nameError').textContent='';
  playerName='';
@@ -1044,6 +1147,7 @@ function update(dt,now){
  // Faster turbo curve: 155 km/h at the start, rising to about 281 km/h by the finish.
  const speedCurve=Math.pow(progress,1.08);
  currentSpeed=BASE_SPEED+(MAX_SPEED-BASE_SPEED)*speedCurve;
+ updateWorldLighting(progress);
  player.previousZ=previousZ;
  player.z-=currentSpeed*dt;
 
@@ -1212,6 +1316,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 placePlayer();
+updateWorldLighting(0);
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
