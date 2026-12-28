@@ -437,21 +437,21 @@ for(let z=22,index=0;z>END_Z;z-=108,index++){
  streetLampSets.push({progress:lampProgress,bulbs,bulbGlows,groundGlows,lights});
 }
 const sunsetSunStart=new THREE.Color(0xfff0c8),sunsetSunEnd=new THREE.Color(0xf06a4b);
-const dayFog=new THREE.Color(0x988c9c),duskFog=new THREE.Color(0x57435f),nightFog=new THREE.Color(0x0b1027);
-const dayHemisphere=new THREE.Color(0xb6d8f0),nightHemisphere=new THREE.Color(0x27304f);
-const dayGroundLight=new THREE.Color(0x3c2735),nightGroundLight=new THREE.Color(0x080b1b);
-const dayDirectional=new THREE.Color(0xffe2bd),nightDirectional=new THREE.Color(0x6276ad);
+const dayFog=new THREE.Color(0x988c9c),duskFog=new THREE.Color(0x57435f),nightFog=new THREE.Color(0x202b50);
+const dayHemisphere=new THREE.Color(0xb6d8f0),nightHemisphere=new THREE.Color(0x6f8bc4);
+const dayGroundLight=new THREE.Color(0x3c2735),nightGroundLight=new THREE.Color(0x252c49);
+const dayDirectional=new THREE.Color(0xffe2bd),nightDirectional=new THREE.Color(0x9aabd9);
 function smooth01(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
 function updateWorldLighting(progress){
  const dusk=smooth01(.16,.78,progress);
  const night=smooth01(.64,1.0,progress);
  skyMaterial.uniforms.uProgress.value=progress;
  stars.material.opacity=.72*night;
- scene.fog.color.copy(dayFog).lerp(duskFog,dusk).lerp(new THREE.Color(0x202b50),night*.62);
- hemiLight.color.copy(dayHemisphere).lerp(new THREE.Color(0x6f8bc4),night*.76);
- hemiLight.groundColor.copy(dayGroundLight).lerp(new THREE.Color(0x252c49),night*.72);
+ scene.fog.color.copy(dayFog).lerp(duskFog,dusk).lerp(nightFog,night*.62);
+ hemiLight.color.copy(dayHemisphere).lerp(nightHemisphere,night*.76);
+ hemiLight.groundColor.copy(dayGroundLight).lerp(nightGroundLight,night*.72);
  hemiLight.intensity=1.9-night*.42;
- keyLight.color.copy(dayDirectional).lerp(new THREE.Color(0x9aabd9),night*.72);
+ keyLight.color.copy(dayDirectional).lerp(nightDirectional,night*.72);
  keyLight.intensity=2.35-dusk*.95-night*.38;
  keyLight.shadow.bias=-.00012;keyLight.shadow.normalBias=.025;keyLight.shadow.radius=3.5;
  cityWindows.material.emissiveIntensity=.22+night*1.95;
@@ -1025,13 +1025,15 @@ function musicPad(freq,when,duration,volume,detune=0){
 }
 function musicPluck(freq,when,volume=.009){
  if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
- const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- osc.type='triangle';osc.frequency.setValueAtTime(freq,when);
- filter.type='lowpass';filter.frequency.setValueAtTime(2600,when);filter.Q.value=.72;
- gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.012);
- gain.gain.exponentialRampToValueAtTime(volume*.35,when+.105);gain.gain.exponentialRampToValueAtTime(.0001,when+.34);
- osc.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
- osc.start(when);osc.stop(when+.37);
+ const oscA=audioCtx.createOscillator(),oscB=audioCtx.createOscillator();
+ const filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ oscA.type='sawtooth';oscB.type='triangle';
+ oscA.frequency.setValueAtTime(freq,when);oscB.frequency.setValueAtTime(freq*1.003,when);
+ filter.type='lowpass';filter.frequency.setValueAtTime(1850,when);filter.Q.value=.62;
+ gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.028);
+ gain.gain.setValueAtTime(volume*.58,when+.17);gain.gain.exponentialRampToValueAtTime(.0001,when+.52);
+ oscA.connect(filter);oscB.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ oscA.start(when);oscB.start(when);oscA.stop(when+.55);oscB.stop(when+.55);
 }
 function musicTick(){
  musicTimer=null;
