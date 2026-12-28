@@ -1,34 +1,1088 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080d18"><title>ROLL OUT</title>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ROLL OUT — Rolling Rush</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none;padding:18px;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 12px #000} .stat{font-size:12px;letter-spacing:2px;color:#9fb2d2}.num{font-size:25px;font-weight:800;color:white;letter-spacing:0}.panel{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101dcc,#07101df0);padding:24px;text-align:center}.card{width:min(440px,100%);padding:32px 24px;border:1px solid #536b91;border-radius:22px;background:linear-gradient(145deg,#172944ee,#0b1425f5);box-shadow:0 24px 80px #0009}.logo{font-size:clamp(42px,12vw,72px);font-weight:1000;letter-spacing:-4px;line-height:1;color:#fff}.logo span{color:#55e6ce}.sub{color:#a9bad5;letter-spacing:3px;font-size:11px;margin:12px 0 24px}.desc{color:#c7d4e8;font-size:14px;line-height:1.7;margin:0 0 22px}button{border:0;color:#06131c;background:#55e6ce;font-weight:900;font-size:16px;padding:15px 28px;border-radius:12px;min-width:170px;box-shadow:0 6px 24px #55e6ce44}button:active{transform:scale(.97)}.small{font-size:11px;color:#8397b6;margin-top:18px}.hidden{display:none!important}#touch{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}#touch button{pointer-events:auto;min-width:76px;width:76px;height:64px;padding:0;border-radius:18px;background:#d9edff22;border:1px solid #d9edff55;color:white;font-size:25px;backdrop-filter:blur(8px)}#touch .jump{background:#55e6ce33;border-color:#55e6ce99}#hint{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);font-size:11px;color:#9fb2d2;pointer-events:none;white-space:nowrap}
-</style></head><body>
-<canvas id="game"></canvas><div id="hud"><div><div class="stat">DISTANCE</div><div class="num" id="dist">0 m</div></div><div style="text-align:right"><div class="stat">SCORE</div><div class="num" id="score">0</div></div></div>
-<div id="menu" class="panel"><div class="card"><div class="logo">ROLL <span>OUT</span></div><div class="sub">KEEP MOVING · STAY ALIVE</div><p class="desc">끝없이 펼쳐지는 트랙을 달려봐.<br>장애물을 피하고 빛나는 에너지를 모아 최고 기록에 도전해!</p><button id="start">START GAME</button><div class="small">PC: ← → 이동 · SPACE 점프<br>모바일: 아래 버튼으로 조작</div></div></div>
-<div id="over" class="panel hidden"><div class="card"><div class="sub">RUN COMPLETE</div><div class="logo" style="font-size:48px">GAME OVER</div><p class="desc">이번 기록 <b id="final">0</b>점</p><button id="again">TRY AGAIN</button></div></div>
-<div id="touch"><button id="left">◀</button><button class="jump" id="jump">▲</button><button id="right">▶</button></div><div id="hint">◀ ▶ MOVE　 ·　 ▲ JUMP</div>
-<script>
-(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d');let W=0,H=0,dpr=1;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-let running=false,dead=false,t=0,last=0,dist=0,score=0,speed=0.34,lane=0,playerX=0,jump=0,vy=0,items=[],spawn=0,keys={};let audio=null;
-function sound(f=440,d=.08,type='sine'){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
-function reset(){t=0;dist=0;score=0;speed=.34;lane=0;playerX=0;jump=0;vy=0;items=[];spawn=25;dead=false;running=true;document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden');sound(520,.13)}
-function end(){running=false;dead=true;document.getElementById('final').textContent=score;document.getElementById('over').classList.remove('hidden');sound(130,.35,'sawtooth')}
-function move(n){if(!running)return;lane=Math.max(-1,Math.min(1,lane+n));sound(300+lane*60,.05)}
-function hop(){if(running&&jump<=0){vy=10.8;sound(650,.09)}}
-addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.repeat)return;if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key===' '||e.key==='ArrowUp'||e.key==='w')hop();if(e.key==='Enter'&&!running)reset()});
-function bind(id,fn){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();fn()})}bind('left',()=>move(-1));bind('right',()=>move(1));bind('jump',hop);document.getElementById('start').onclick=reset;document.getElementById('again').onclick=reset;
-function road(){let horizon=H*.29,base=H*1.06,mid=W/2,topW=W*.13,botW=W*.92;let phase=(t*.004)%1;ctx.fillStyle='#0a1424';ctx.fillRect(0,0,W,H);
-let sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#0a1021');sky.addColorStop(1,'#263f60');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon+2);
-for(let i=0;i<42;i++){let x=(i*137.5)%W,y=(i*53)%Math.max(1,horizon-10);ctx.fillStyle='rgba(190,220,255,'+(.15+(i%4)*.08)+')';ctx.fillRect(x,y,1.5,1.5)}
-ctx.fillStyle='#101b2b';ctx.beginPath();ctx.moveTo(mid-topW/2,horizon);ctx.lineTo(mid+topW/2,horizon);ctx.lineTo(mid+botW/2,base);ctx.lineTo(mid-botW/2,base);ctx.closePath();ctx.fill();
-ctx.strokeStyle='#4bdcc7';ctx.lineWidth=2;for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(mid+s*topW/2,horizon);ctx.lineTo(mid+s*botW/2,base);ctx.stroke()}
-for(let k=0;k<18;k++){let z=((k/18+phase)%1),y=horizon+(base-horizon)*z*z,xw=topW/2+(botW-topW)*z*z/2;ctx.strokeStyle='rgba(130,170,210,'+(.08+z*.22)+')';ctx.lineWidth=1+z*2;ctx.beginPath();ctx.moveTo(mid-xw,y);ctx.lineTo(mid+xw,y);ctx.stroke();if(k%2===0){for(let s of [-1,1]){let x=mid+s*xw*.34;ctx.fillStyle='rgba(75,220,199,'+z*.3+')';ctx.fillRect(x-2*z,y,4*z,2*z)}}}
-return {horizon,base,mid,topW,botW}}
-function project(l,z,r){let h=H*.29,base=H*1.06,p=z*z,half=W*.065+(W*.46-W*.065)*p;return {x:W/2+l*half*.66,y:h+(base-h)*p,r:(10+40*p)*r}}
-function drawBall(x,y,r){let g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.2,'#a8fff1');g.addColorStop(.65,'#22bda9');g.addColorStop(1,'#075b68');ctx.shadowColor='#55e6ce';ctx.shadowBlur=22;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#d8fff8aa';ctx.lineWidth=Math.max(1,r*.07);ctx.beginPath();ctx.arc(x-r*.12,y-r*.1,r*.72,-1.1,1.3);ctx.stroke()}
-function draw(){let rd=road();let py=H*.82;for(let a of items){let p=project(a.l,a.z,1);if(a.type==='block'){ctx.fillStyle='#ff5d73';ctx.shadowColor='#ff405e';ctx.shadowBlur=18*p.r/30;ctx.beginPath();ctx.roundRect(p.x-p.r,p.y-p.r*.8,p.r*2,p.r*1.6,5);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffc0c8';ctx.stroke()}else{ctx.shadowColor='#ffe77b';ctx.shadowBlur=18;ctx.strokeStyle='#ffe77b';ctx.lineWidth=Math.max(2,p.r*.22);ctx.beginPath();ctx.arc(p.x,p.y,p.r*.6,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}}
-let target=project(lane,1,1);playerX+=(target.x-playerX)*.22;let r=Math.min(31,W*.065);drawBall(playerX||W/2,py-jump,r);ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(playerX||W/2,py+8,r*1.1,r*.3,0,0,Math.PI*2);ctx.fill();document.getElementById('dist').textContent=Math.floor(dist)+' m';document.getElementById('score').textContent=score}
-function frame(now){let dt=Math.min(32,now-last||16);last=now;if(running){t+=dt;dist+=speed*dt*.12;speed=Math.min(.72,speed+.000012*dt);spawn-=dt;if(spawn<=0){items.push({l:Math.floor(Math.random()*3)-1,z:.02,type:Math.random()<.67?'block':'coin'});spawn=650+Math.random()*500-(speed-.34)*450}for(let a of items){a.z+=speed*dt*.00055;if(a.z>.84&&a.z<.99&&a.l===lane){if(a.type==='block'&&jump<28)end();if(a.type==='coin'){score+=10;a.z=2;sound(820,.06)}}}items=items.filter(a=>a.z<1.08);jump=Math.max(0,jump+vy*dt*.06);if(jump>0)vy-=.48*dt*.06;else vy=0;if(Math.floor(dist)%100===0&&dist>0)speed=Math.min(.72,speed+.00001)}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-})();
-</script></body></html>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;600;800&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a14;color:#eef8ff;font-family:'Noto Sans KR',sans-serif}
+canvas{display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}
+.brand{position:absolute;left:24px;top:20px;font:900 20px Orbitron;letter-spacing:3px;text-shadow:0 0 20px #32cfff}
+.brand small{display:block;margin-top:5px;font:600 9px 'Noto Sans KR';letter-spacing:3px;color:#8fb8d6}
+.stats{position:absolute;right:20px;top:18px;display:flex;gap:8px}
+.stat{min-width:82px;padding:9px 12px;border:1px solid #62caff66;border-radius:10px;background:#07182be8;box-shadow:0 8px 22px #0008;backdrop-filter:blur(8px)}
+.stat label{display:block;font-size:9px;letter-spacing:1.5px;color:#8db8d6}.stat b{font:700 16px Orbitron;color:#effbff}
+#progress{position:absolute;top:82px;left:50%;transform:translateX(-50%);width:min(420px,52vw);height:5px;background:#20334a;border-radius:9px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#29e5ff,#a47bff);box-shadow:0 0 14px #35dfff}
+#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 18px;border:1px solid #64d9ff77;border-radius:12px;background:#071729e8;color:#e5f7ff;font-size:12px;white-space:nowrap;box-shadow:0 8px 26px #0009}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#112d4beF,#030711f8);z-index:5}
+.panel{width:min(570px,92vw);max-height:92vh;overflow-y:auto;padding:26px 32px;border:1px solid #59d5ff77;border-radius:20px;background:linear-gradient(145deg,#102640,#081321);box-shadow:0 24px 100px #000c,0 0 50px #20bbff22;text-align:center}
+.kicker{font:700 10px Orbitron;letter-spacing:5px;color:#54e1ff}
+.panel h1{font:900 clamp(34px,8vw,58px) Orbitron;letter-spacing:2px;margin:12px 0 8px;text-shadow:0 0 30px #25cfff99}
+.panel p{font-size:13px;line-height:1.85;color:#b5cde0}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+.key{font-size:11px;padding:8px 11px;border:1px solid #5c98bd77;border-radius:8px;background:#142e48;color:#effaff}
+button{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;padding:14px 30px;background:linear-gradient(90deg,#25dafa,#8a78ff);color:#07121f;font:900 13px Orbitron;letter-spacing:2px;box-shadow:0 8px 28px #26caff55}
+#result{margin:14px 0;color:#dff8ff;font-weight:800}
+.hazard-guide{max-width:390px;margin:12px auto 8px;padding:11px 14px;border:1px solid #5cbde055;border-radius:12px;background:#071729aa;text-align:left}
+.hazard-title{margin-bottom:7px;color:#64e1ff;font:700 10px Orbitron;letter-spacing:2px;text-align:center}
+.hazard-guide div:not(.hazard-title){display:flex;align-items:center;gap:9px;padding:5px 1px;border-bottom:1px solid #ffffff12;color:#bcd4e8;font-size:11px}
+.hazard-guide b{font:800 10px Orbitron;color:#fff}
+.swatch{display:inline-block;flex:0 0 12px;width:12px;height:12px;border-radius:3px;box-shadow:0 0 10px currentColor}
+.swatch.red{background:#ff4358;color:#ff4358}
+.swatch.orange{background:#ff963d;color:#ff963d}
+.swatch.cyan{background:#42eaff;color:#42eaff}
+.swatch.pink{background:#ff6aca;color:#ff6aca}
+.swatch.yellow{background:#ffe15a;color:#ffe15a}
+.swatch.purple{background:#a78bff;color:#a78bff}
+.score-guide{max-width:390px;margin:10px auto 14px;padding:12px 15px;border:1px solid #5cbde055;border-radius:12px;background:#071729aa;text-align:left}
+.score-title{margin-bottom:7px;color:#64e1ff;font:700 10px Orbitron;letter-spacing:2px;text-align:center}
+.score-guide div:not(.score-title){display:flex;justify-content:space-between;gap:12px;padding:4px 2px;border-bottom:1px solid #ffffff12;color:#bcd4e8;font-size:11px}
+.score-guide b{color:#65f0ce;font:700 12px Orbitron;white-space:nowrap}
+.score-guide b.minus{color:#ff7480}
+.score-guide p{margin:9px 0 0;text-align:center;font-size:10px;color:#8fb8d6}
+.hidden{display:none!important}
+
+.name-label{display:block;margin:14px auto 6px;color:#70dfff;font:700 10px Orbitron;letter-spacing:2px}
+#playerName{display:block;width:min(300px,90%);margin:0 auto;padding:12px 14px;border:1px solid #68cfff88;border-radius:9px;background:#071729;color:#f1fbff;font:600 14px 'Noto Sans KR';text-align:center;outline:none}
+#playerName:focus{border-color:#54e6ff;box-shadow:0 0 0 3px #31cfff22}
+#playerName::placeholder{color:#7897ae}
+#nameError{min-height:16px;margin:4px 0;color:#ff9caa;font-size:10px}
+.leaderboard{max-width:440px;max-height:310px;overflow-y:auto;overscroll-behavior:contain;margin:10px auto 14px;padding:12px 14px;border:1px solid #69cfff55;border-radius:12px;background:linear-gradient(135deg,#0a1c30,#0c1628);text-align:left}
+.leader-title{text-align:center;color:#6fe7ff;font:800 11px Orbitron;letter-spacing:2px;margin-bottom:8px}
+.rank-head,.rank-row{display:grid;grid-template-columns:42px minmax(80px,1fr) 76px 62px 48px;gap:6px;align-items:center}
+.rank-head{position:sticky;top:0;z-index:2;padding:6px 4px;background:#0b1d31;color:#7fabc8;font:700 8px Orbitron;letter-spacing:.5px}
+.rank-head span:nth-child(n+3){text-align:right}
+.rank-row{padding:7px 4px;border-bottom:1px solid #ffffff13;font-size:10px;color:#c6dced}
+.rank-row:last-child{border-bottom:0}
+.rank-place{font:900 12px Orbitron;color:#ffe17a}
+.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-score{font:800 12px Orbitron;color:#74f0d0;text-align:right}
+.rank-time,.rank-falls{font:600 9px Orbitron;color:#88a8c0;text-align:right}
+.leader-note{margin-top:8px;text-align:center;color:#7896ad;font-size:9px}
+.leader-count{text-align:center;margin:-1px 0 7px;color:#8fb4ce;font:600 9px Orbitron;letter-spacing:1px}
+.rank-empty{display:block;text-align:center;padding:12px;color:#91abc0;font-size:11px}
+#soundToggle{position:absolute;right:20px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #5acfff77;border-radius:8px;background:#071729e8;color:#bfefff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
+#musicToggle{position:absolute;right:112px;bottom:18px;pointer-events:auto;padding:9px 12px;border:1px solid #bd9cff77;border-radius:8px;background:#100c29e8;color:#e6d7ff;font:700 9px Orbitron;letter-spacing:1px;cursor:pointer}
+.finish-score{font-size:15px;color:#c8e7f8;margin:8px}
+.finish-score b{color:#72f0d0;font:900 23px Orbitron}
+.finish-meta{font-size:10px;color:#9cb8ce}
+.finish-breakdown{max-width:340px;margin:10px auto;padding:9px 12px;border:1px solid #ffffff18;border-radius:9px;background:#08192a;font-size:11px;color:#a9c4d9}
+.finish-breakdown span{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.finish-breakdown b{font:800 11px Orbitron;color:#7af0d1}
+.finish-breakdown .minus{color:#ff7c89}
+.finish-rank{margin:7px;color:#ffe17a;font-weight:900;font-size:14px}
+
+@media(max-width:650px){.brand{left:12px;top:12px;font-size:14px}.stats{right:8px;top:9px;gap:4px}.stat{min-width:58px;padding:7px}.stat b{font-size:12px}.stat label{font-size:7px}#progress{top:68px}#hint{bottom:54px;font-size:10px;padding:9px 12px;max-width:92vw;white-space:normal;text-align:center}#soundToggle{right:8px;bottom:10px;padding:8px;font-size:8px}#musicToggle{right:83px;bottom:10px;padding:8px;font-size:8px}.panel{padding:20px 16px}.score-guide{margin:8px auto;padding:9px 12px}.leaderboard{margin:8px auto;padding:9px 10px}.rank-head,.rank-row{grid-template-columns:34px minmax(55px,1fr) 58px 48px 38px;gap:4px}.rank-row{font-size:9px}.rank-score{font-size:9px}.leaderboard{max-height:230px}.hazard-guide{margin:8px auto;padding:8px 10px}.hazard-guide div:not(.hazard-title){font-size:9px;padding:4px 1px}.score-guide div:not(.score-title){font-size:10px}}
+
+#touchControls{display:none;position:fixed;z-index:4;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));pointer-events:none;align-items:flex-end;justify-content:space-between;padding:0 18px;gap:14px}
+.touch-group{display:flex;gap:10px;pointer-events:auto}
+.touch-btn{width:66px;height:66px;padding:0;border:1px solid #7deaffaa;border-radius:18px;background:linear-gradient(145deg,#123653dd,#071729ee);color:#e9fbff;font:900 24px 'Noto Sans KR';box-shadow:0 8px 25px #0009,0 0 18px #27cfff22;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-btn.jump{width:78px;height:78px;border-color:#c5a2ffcc;background:linear-gradient(145deg,#583b9ddd,#1a1640ee);font:900 13px Orbitron;letter-spacing:1px}
+.touch-btn.active{transform:scale(.94);background:#287ca2;box-shadow:0 0 22px #48dcff88}
+#mobileHelp{display:none;position:fixed;z-index:4;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 88px);transform:translateX(-50%);padding:6px 10px;border-radius:8px;background:#061424cc;color:#c6eaff;font-size:10px;white-space:nowrap;pointer-events:none}
+@media(max-width:700px){
+ .brand{top:max(8px,env(safe-area-inset-top));left:10px;font-size:12px;letter-spacing:2px}
+ .brand small{font-size:7px;letter-spacing:1px}
+ .stats{top:max(8px,env(safe-area-inset-top));right:6px;left:auto;display:grid;grid-template-columns:repeat(3,minmax(47px,1fr));gap:4px;max-width:190px}
+ .stat{min-width:0;padding:5px 6px;border-radius:7px;text-align:center}
+ .stat label{font-size:6px;letter-spacing:.5px}
+ .stat b{font-size:10px}
+ #progress{top:68px;width:70vw}
+ #hint{display:none}
+ #touchControls{display:flex}
+ #mobileHelp{display:block}
+ #musicToggle{right:8px;bottom:auto;top:74px;padding:7px 8px;font-size:7px}
+ #soundToggle{right:8px;bottom:auto;top:108px;padding:7px 8px;font-size:7px}
+ .panel{width:94vw;max-height:88dvh;padding:17px 13px;border-radius:15px}
+ .panel h1{font-size:clamp(29px,9vw,42px)}
+ .panel p{font-size:11px;line-height:1.65}
+ .kicker{font-size:8px;letter-spacing:3px}
+ .controls{margin:12px 0}
+ .key{font-size:9px;padding:6px 8px}
+ .hazard-guide{margin:8px auto}
+ .score-guide{margin:8px auto}
+ .leaderboard{max-height:150px;margin:8px auto}
+ #playerName{font-size:16px}
+ #start{width:min(280px,90%);padding:15px 12px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #touchControls{bottom:8px}
+ .touch-btn{width:54px;height:54px}
+ .touch-btn.jump{width:62px;height:62px}
+ #mobileHelp{display:none}
+ .panel{max-height:94dvh;padding:12px 18px}
+ .leaderboard{max-height:100px}
+}
+
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="brand">ROLL OUT<small>ROLLING RUSH / HIGH SPEED COURSE</small></div>
+ <div class="stats">
+  <div class="stat"><label>TIME</label><b id="time">00:00</b></div>
+  <div class="stat"><label>KM/H</label><b id="speed">0</b></div>
+  <div class="stat"><label>COINS</label><b id="gems">0 / 48</b></div>
+  <div class="stat"><label>FALLS</label><b id="deaths">0</b></div>
+  <div class="stat"><label>SCORE</label><b id="score">0000</b></div>
+ </div>
+ <div id="progress"><div id="bar"></div></div>
+ <div id="hint">← → / A D 좌우 이동　·　SPACE 점프　·　R 재시작</div>
+ <button id="musicToggle" type="button">MUSIC ON</button>
+ <button id="soundToggle" type="button">SFX ON</button>
+</div>
+
+<div id="mobileHelp">왼쪽·오른쪽으로 이동 · JUMP로 점프</div>
+<div id="touchControls" aria-label="모바일 게임 조작">
+ <div class="touch-group">
+  <button class="touch-btn" id="touchLeft" type="button" aria-label="왼쪽 이동">◀</button>
+  <button class="touch-btn" id="touchRight" type="button" aria-label="오른쪽 이동">▶</button>
+ </div>
+ <button class="touch-btn jump" id="touchJump" type="button" aria-label="점프">JUMP</button>
+</div>
+
+<div id="overlay">
+ <div class="panel">
+  <div class="kicker">FAST ROLLING ARCADE</div>
+  <h1 id="headline">ROLL OUT</h1>
+  <p id="desc">구슬은 자동으로 빠르게 굴러가!<br>좌우로 장애물을 피하고, 노란색은 낮은 막대, 보라색은 트랙 전체가 사라지는 낭떠러지야. 둘 다 SPACE로 넘어!<br>골드 코인 48개를 모으면서 결승선까지 질주해! 진행할수록 속도가 155→281km/h까지 점점 빨라져.</p>
+  <div class="controls"><span class="key">PC: A / D · ← → 회피</span><span class="key">SPACE 점프</span><span class="key">모바일: 화면 버튼</span></div>
+  <div class="hazard-guide">
+   <div class="hazard-title">OBSTACLE GUIDE</div>
+   <div><i class="swatch red"></i><span><b>RED</b> 게이트·블록·가시·회전 바 — 좌우로 피하기</span></div>
+   <div><i class="swatch orange"></i><span><b>ORANGE</b> 유압 프레스·측면 피스톤 — 좌우로 피하기</span></div>
+   <div><i class="swatch cyan"></i><span><b>CYAN</b> 레이저 빔 — 점프하거나 옆으로 피하기</span></div>
+   <div><i class="swatch red"></i><span><b>RED DRUM</b> 회전 롤러 — 점프하거나 가장자리로 피하기</span></div>
+   <div><i class="swatch pink"></i><span><b>PINK</b> 스윙 철구 — 흔들리는 방향을 보고 피하기</span></div>
+   <div><i class="swatch yellow"></i><span><b>YELLOW</b> 낮은 점프 바 — SPACE로 뛰어넘기</span></div>
+   <div><i class="swatch purple"></i><span><b>PURPLE PIT</b> 트랙 전체가 끊긴 낭떠러지 — 점프로 건너기</span></div>
+  </div>
+  <div class="score-guide">
+   <div class="score-title">RANKING SCORE</div>
+   <div><span>게이트 / 벽 회피</span><b>+100</b></div>
+   <div><span>블록 / 가시 회피</span><b>+110 / +120</b></div>
+   <div><span>점프 바 / PIT 통과</span><b>+120 / +180</b></div>
+   <div><span>회전 바 / 프레스 / 철구</span><b>+130 / +160</b></div>
+   <div><span>측면 피스톤 / 롤러 / 레이저</span><b>+150 / +145 / +140</b></div>
+   <div><span>골드 코인 / 체크포인트</span><b>+220 / +450</b></div>
+   <div><span>낙하·충돌 1회</span><b class="minus">−450</b></div>
+   <p>시간 보정: 68초 기준, 빠르면 가산·늦으면 감점 (최대 +1,500 / 최소 −900)</p>
+  </div>
+  <label class="name-label" for="playerName">PLAYER NAME</label>
+  <input id="playerName" maxlength="12" autocomplete="off" placeholder="이름을 입력해 줘">
+  <div id="nameError" role="status"></div>
+  <div id="result"></div>
+  <section class="leaderboard">
+   <div class="leader-title">FULL LEADERBOARD · ALL PLAYERS</div>
+   <div id="leaderCount" class="leader-count">TOTAL 0 RUNS</div>
+   <div class="rank-head"><span>RANK</span><span>PLAYER</span><span>POINT</span><span>TIME</span><span>FALLS</span></div>
+   <div id="leaderboard"></div>
+   <div class="leader-note">속도는 진행도에 따라 점점 빨라지고, 코스에 맞춰 장애물 간격도 조정했어. 기록은 이 브라우저에 저장돼.</div>
+  </section>
+  <button id="start">START RUSH</button>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050b18);
+scene.fog = new THREE.Fog(0x050b18, 78, 310);
+const camera = new THREE.PerspectiveCamera(80, innerWidth/innerHeight, 0.1, 1400);
+let renderer;
+try{
+ renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+}catch(error){
+ document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:#07111f;color:#fff;font:16px sans-serif;text-align:center;padding:24px">이 기기에서 3D 그래픽을 시작하지 못했어.<br>Safari에서 파일을 열고, 저전력 모드를 끈 뒤 다시 시도해 줘.</div>';
+ throw error;
+}
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMappingExposure = 1.32;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xa7ddff,0x171124,1.55));
+const keyLight = new THREE.DirectionalLight(0xe3f5ff,2.5);
+keyLight.position.set(-16,26,16); keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.left=-18; keyLight.shadow.camera.right=18;
+keyLight.shadow.camera.top=35; keyLight.shadow.camera.bottom=-35;
+scene.add(keyLight);
+const cyanLight = new THREE.PointLight(0x16cfff,32,95); cyanLight.position.set(0,8,-60); scene.add(cyanLight);
+const purpleLight = new THREE.PointLight(0x8e52ff,28,95); purpleLight.position.set(0,7,-470); scene.add(purpleLight);
+
+const M=(c,metal=.25,rough=.4,em=0)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:1.15});
+const floorMat=M(0x14273d,.72,.3), railMat=M(0x496783,.85,.24), darkMat=M(0x091626,.85,.35);
+const redMat=new THREE.MeshStandardMaterial({color:0xff3c4f,emissive:0x9a0018,emissiveIntensity:1.35,metalness:.35,roughness:.28});
+const orangeMat=new THREE.MeshStandardMaterial({color:0xffaa28,emissive:0xa94300,emissiveIntensity:1.0,metalness:.4,roughness:.28});
+const yellowMat=new THREE.MeshStandardMaterial({color:0xffe35a,emissive:0xa56a00,emissiveIntensity:1.3,metalness:.25,roughness:.3});
+const cyanMat=new THREE.MeshStandardMaterial({color:0x42eaff,emissive:0x08aaff,emissiveIntensity:2.2,metalness:.45,roughness:.2});
+const purpleMat=new THREE.MeshStandardMaterial({color:0xa58aff,emissive:0x5426ff,emissiveIntensity:1.8,metalness:.4,roughness:.22});
+const whiteMat=M(0xe6f8ff,.2,.25);
+const pressMat=M(0xff8c32,.62,.28,0x8a3100), pressGlow=M(0xffc15a,.45,.25,0x9a5200);
+const pendulumMat=M(0xff4fae,.58,.22,0x7a0753), pendulumGlow=M(0xffb2df,.38,.25,0xa11b70);
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function box(x,y,z,w,h,d,material,shadow=true){
+ const m=new THREE.Mesh(boxGeo,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;
+}
+function cyl(x,y,z,r1,r2,h,material,segments=12){
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
+}
+function torus(x,y,z,r,t,material){
+ const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,36),material);m.position.set(x,y,z);scene.add(m);return m;
+}
+const START_Z=12, END_Z=-1970, COURSE_LENGTH=START_Z-END_Z;
+const GAP_ZS=[-420,-1230,-1680], GAP_LEN=13;
+const gaps=GAP_ZS.map(z=>({z,len:GAP_LEN,passed:false}));
+function deckSegment(highZ,lowZ){
+ const len=highZ-lowZ;if(len<1)return;
+ box(0,-.39,(highZ+lowZ)/2,11.2,.78,len,floorMat);
+ for(const x of [-5.34,5.34])box(x,.13,(highZ+lowZ)/2,.11,.18,len,cyanMat,false);
+ for(let z=highZ-8;z>lowZ;z-=16){
+  box(0,.012,z,10.9,.025,.09,railMat,false);
+  for(const x of [-2.5,2.5])box(x,.02,z-4,.06,.025,1.6,cyanMat,false);
+ }
+}
+let cursor=START_Z;
+for(const gap of gaps){deckSegment(cursor,gap.z+gap.len/2);cursor=gap.z-gap.len/2;}
+deckSegment(cursor,END_Z-12);
+// Continuous side guards, supports and lighting frames.
+for(const side of [-1,1]){
+ let railCursor=START_Z;
+ for(const gap of gaps){
+  const railEnd=gap.z+gap.len/2;
+  const railLen=railCursor-railEnd;
+  if(railLen>0){
+   const railMid=(railCursor+railEnd)/2;
+   box(side*5.62,.72,railMid,.25,1.65,railLen,railMat);
+   box(side*5.48,1.57,railMid,.09,.09,railLen,cyanMat,false);
+  }
+  railCursor=gap.z-gap.len/2;
+ }
+ const railLen=railCursor-(END_Z-12);
+ if(railLen>0){
+  const railMid=(railCursor+END_Z-12)/2;
+  box(side*5.62,.72,railMid,.25,1.65,railLen,railMat);
+  box(side*5.48,1.57,railMid,.09,.09,railLen,cyanMat,false);
+ }
+}
+for(let z=8,i=0;z>END_Z;z-=23,i++){
+ const accent=i%3===1?purpleMat:cyanMat;
+ for(const side of [-1,1]){
+  box(side*7.15,-.6,z,.32,4.9,.38,darkMat);
+  box(side*7.15,1.86,z,.42,.12,.52,railMat);
+  box(side*6.95,2.0,z,.07,.06,.75,accent,false);
+ }
+ box(0,2.05,z,14.2,.2,.45,darkMat);
+ box(0,2.18,z,10,.04,.09,accent,false);
+ // Ceiling light bars create a strong sense of speed.
+ box(0,9.5,z,3,.12,.55,darkMat);
+ box(0,9.42,z,2.3,.04,.1,accent,false);
+}
+
+// PREMIUM DETAIL PASS: modular titanium floor plates, rivets, cable runs and structural gussets.
+const plateMat=M(0x20374f,.82,.32),plateEdge=M(0x69869f,.78,.25),boltMat=M(0x9fb7c9,.9,.2);
+for(let z=START_Z-7;z>END_Z;z-=18){
+ for(const x of [-3.7,-1.25,1.25,3.7]){
+  box(x,.018,z,1.12,.026,15.4,plateMat,false);
+  box(x,.036,z-7.48,1.04,.018,.035,plateEdge,false);
+  box(x,.036,z+7.48,1.04,.018,.035,plateEdge,false);
+ }
+ for(const x of [-4.82,4.82]){
+  const bolt=cyl(x,.055,z,.045,.045,.025,boltMat,10);
+  bolt.rotation.x=Math.PI/2;
+ }
+ // Twin illuminated lane seams add depth without obscuring the driving surface.
+ for(const x of [-2.48,2.48]){
+  box(x,.052,z, .035,.018,12.5,cyanMat,false);
+ }
+}
+function addPipeRun(points,radius,material){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+ const pipe=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(64,points.length*18),radius,8,false),material);
+ pipe.castShadow=true;pipe.receiveShadow=true;scene.add(pipe);return pipe;
+}
+for(const side of [-1,1]){
+ addPipeRun([[side*6.1,.38,START_Z],[side*6.1,.38,-420],[side*6.1,.38,-900],[side*6.1,.38,-1450],[side*6.1,.38,END_Z]],.055,plateEdge);
+ addPipeRun([[side*6.22,.22,START_Z],[side*6.22,.22,-650],[side*6.22,.22,-1320],[side*6.22,.22,END_Z]],.026,cyanMat);
+}
+// Repeating diagonal truss braces make the long floating track feel engineered.
+for(let z=START_Z-26;z>END_Z;z-=46){
+ for(const side of [-1,1]){
+  const brace=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,5.8,8),railMat);
+  brace.position.set(side*5.95,-1.15,z);
+  brace.rotation.z=side*.68;brace.castShadow=true;scene.add(brace);
+  box(side*6.65,-2.9,z,.42,.16,1.15,plateEdge);
+ }
+}
+// Extra color washes at intervals, plus small wall-mounted luminaire housings.
+for(let z=-90;z>END_Z;z-=180){
+ const warm=new THREE.PointLight(0xff8d4a,12,48);
+ warm.position.set(z%360===0?4.5:-4.5,4.2,z);scene.add(warm);
+ for(const side of [-1,1]){
+  box(side*7.0,3.6,z,.62,.22,1.4,railMat);
+  box(side*7.0,3.46,z,.45,.045,.9,side===1?cyanMat:purpleMat,false);
+ }
+}
+
+// Side blocks and luminous dashed wall strips.
+for(let z=-15,i=0;z>END_Z;z-=31,i++){
+ for(const side of [-1,1]){
+  const x=side*(8.5+(i%2)*.65);
+  box(x,.7,z,1.1,2.3,1.3,darkMat);
+  box(x,.86,z-.68,.78,1.25,.05,i%3===0?purpleMat:cyanMat,false);
+  for(let k=0;k<5;k++)box(x,1.22-k*.18,z-.72,.58,.035,.025,k%2?railMat:cyanMat,false);
+ }
+}
+
+// Hazards are deliberately color-coded: red = avoid, yellow = jump, purple = gap.
+const hazards=[];
+function addGate(z,gapX,kind='gate'){
+ const width=3.4;
+ const leftW=(gapX-width/2)-(-5.1),rightW=5.1-(gapX+width/2);
+ if(leftW>0.1)box((-5.1+gapX-width/2)/2,.98,z,leftW,1.96,1.25,redMat);
+ if(rightW>0.1)box((gapX+width/2+5.1)/2,.98,z,rightW,1.96,1.25,redMat);
+ for(const x of [gapX-width/2,gapX+width/2]){
+  box(x,1.2,z,.16,2.4,.24,orangeMat);
+  box(x,2.44,z,.36,.12,.36,yellowMat,false);
+ }
+ hazards.push({type:'gate',z,gapX,width,depth:1.25,passed:false});
+}
+function addBlock(x,z,size=1.75){
+ const m=box(x,size/2,z,size,size,size,redMat);
+ box(x,size+.1,z,.9,.12,.12,yellowMat,false);
+ hazards.push({type:'block',x,z,w:size,d:size,h:size,mesh:m,passed:false});
+}
+function addSpikes(x,z,count=3){
+ const spacing=.62;
+ for(let i=0;i<count;i++){
+  const xx=x+(i-(count-1)/2)*spacing;
+  const base=box(xx,.12,z,.56,.22,.82,orangeMat);
+  const cone=cyl(xx,.69,z,.02,.32,1.0,redMat,5);cone.rotation.z=Math.PI;
+  // white-hot tip is an easy visual cue
+  cyl(xx,.29,z,.035,.12,.18,yellowMat,5);
+ }
+ hazards.push({type:'spikes',x,z,w:count*spacing+.35,d:1.0,h:1.0,passed:false});
+}
+function addJumpBar(z){
+ // A wide, low beam; its yellow-black markings clearly communicate "jump".
+ box(0,.72,z,9.9,.5,1.0,yellowMat);
+ for(let x=-4.4;x<4.5;x+=.9){
+  const stripe=box(x,.99,z,.28,.04,1.02,darkMat,false);stripe.rotation.z=.7;
+ }
+ hazards.push({type:'jump',z,w:9.9,d:1.05,top:.99,passed:false});
+}
+function addGap(z){
+ // The track deck is absent here; the pit floor is far below the camera's normal view.
+ box(0,-22,z,13.2,.45,GAP_LEN+7.0,darkMat,false);
+ for(const side of [-1,1]){
+  // Tall neon-purple side lips and descending depth markers outline a real missing bridge section.
+  box(side*5.48,.02,z,.24,.18,GAP_LEN+.8,purpleMat,false);
+  box(side*5.18,-4.0,z,.18,8.0,GAP_LEN+.8,purpleMat,false);
+  box(side*5.18,-.04,z,.36,.2,GAP_LEN+.8,purpleMat,false);
+  for(let k=0;k<8;k++){
+   const zz=z+GAP_LEN/2-.55-k*(GAP_LEN/7);
+   box(side*5.34,-.55,zz,.3,.12,.52,k%2?purpleMat:yellowMat,false);
+  }
+ }
+ // Three large purple forward arrows painted on the track announce the missing section before it begins.
+ const arrowShape=new THREE.Shape();
+ arrowShape.moveTo(-.44,-.75);arrowShape.lineTo(.44,-.75);arrowShape.lineTo(.44,.05);
+ arrowShape.lineTo(.88,.05);arrowShape.lineTo(0,1.0);arrowShape.lineTo(-.88,.05);arrowShape.lineTo(-.44,.05);arrowShape.closePath();
+ const arrowGeo=new THREE.ShapeGeometry(arrowShape);
+ for(const x of [-2.15,0,2.15]){
+  for(let j=0;j<2;j++){
+   const arrow=new THREE.Mesh(arrowGeo,new THREE.MeshBasicMaterial({color:0xb58cff,transparent:true,opacity:.98,side:THREE.DoubleSide}));
+   arrow.rotation.x=-Math.PI/2;
+   arrow.position.set(x,.075,z+GAP_LEN/2+2.7+j*2.0);
+   arrow.scale.set(1.15,1.2,1);
+   scene.add(arrow);
+  }
+ }
+ // Wide alternating yellow-purple warning stripe marks the exact take-off edge.
+ for(let i=0;i<24;i++){
+  box(-5.35+i*.465,.065,z+GAP_LEN/2,.33,.1,.48,i%2?purpleMat:yellowMat,false);
+ }
+ // The far edge is separately lit so the player can judge the landing point.
+ for(let i=0;i<24;i++){
+  box(-5.35+i*.465,.065,z-GAP_LEN/2,.33,.1,.42,i%2?purpleMat:cyanMat,false);
+ }
+ hazards.push({type:'gap',z,len:GAP_LEN,passed:false});
+}
+function addSpinner(z){
+ const group=new THREE.Group();group.position.set(0,.88,z);scene.add(group);
+ const beam=box(0,0,0,7.4,.32,.5,redMat);group.add(beam);
+ for(let x=-3;x<=3;x+=1)box(x,.19,0,.12,.12,.58,yellowMat,false); 
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.42,24),railMat);hub.rotation.x=Math.PI/2;group.add(hub);
+ hazards.push({type:'spinner',z,group,passed:false,phase:Math.random()*6,halfLength:3.7,depth:.5});
+}
+function addCrusher(x,z){
+ // Orange industrial hydraulic press: tall side columns, visible piston and a heavy red press head.
+ const frame=new THREE.Group();frame.position.set(x,0,z);scene.add(frame);
+ const putBox=(parent,px,py,pz,w,h,d,material)=>{
+  const m=new THREE.Mesh(boxGeo,material);m.position.set(px,py,pz);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ };
+ for(const side of [-1,1]){
+  putBox(frame,side*1.55,2.55,0,.3,5.0,.42,pressMat);
+  putBox(frame,side*1.55,5.15,0,.66,.22,.7,pressGlow);
+  const piston=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,1.55,14),pressGlow);
+  piston.position.set(side*.95,3.15,0);frame.add(piston);
+ }
+ putBox(frame,0,5.05,0,3.5,.3,.65,pressMat);
+ const head=new THREE.Group();head.position.set(0,1.4,0);frame.add(head);
+ putBox(head,0,0,0,3.1,1.15,2.0,redMat);
+ putBox(head,0,-.62,0,3.35,.16,2.15,pressMat);
+ for(let i=-1;i<=1;i++){
+  const stripe=putBox(head,i*.9,-.02,1.02,.28,.86,.05,yellowMat);stripe.rotation.z=-.48;
+ }
+ putBox(head,0,.65,0,1.1,.12,.3,pressGlow);
+ hazards.push({type:'crusher',x,z,w:3.35,d:2.15,h:2.15,frame,head,phase:Math.random()*6,passed:false});
+}
+function addPendulum(z,phase=0){
+ // Pink spiked wrecking ball hanging on a chain; moves across the track.
+ const pivot=new THREE.Group();pivot.position.set(0,5.65,z);scene.add(pivot);
+ const chain=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,4.15,12),pendulumGlow);
+ chain.position.y=-2.05;pivot.add(chain);
+ const weight=new THREE.Mesh(new THREE.SphereGeometry(1.1,28,22),pendulumMat);
+ weight.position.y=-4.18;weight.castShadow=true;pivot.add(weight);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.12,.13,10,36),pendulumGlow);
+ ring.position.y=-4.18;pivot.add(ring);
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5;
+  const spike=new THREE.Mesh(new THREE.ConeGeometry(.2,.52,8),yellowMat);
+  spike.position.set(Math.cos(a)*1.1,-4.18+Math.sin(a)*1.1,0);
+  spike.rotation.z=-a+Math.PI/2;pivot.add(spike);
+ }
+ hazards.push({type:'pendulum',z,group:pivot,phase,depth:2.2,passed:false});
+}
+function addSidePiston(z,side=1,phase=0){
+ // Orange side ram extends into the lane from a clearly visible hydraulic housing.
+ box(side*5.55,1.05,z,.85,2.1,1.65,pressMat);
+ box(side*5.55,2.18,z,.98,.16,1.78,pressGlow,false);
+ const ramGroup=new THREE.Group();
+ ramGroup.position.set(side*4.25,1.0,z);scene.add(ramGroup);
+ const ram=new THREE.Mesh(boxGeo,orangeMat);ram.scale.set(2.55,1.25,1.25);ram.castShadow=true;ram.receiveShadow=true;ramGroup.add(ram);
+ for(let k=-1;k<=1;k++){
+  const stripe=new THREE.Mesh(boxGeo,yellowMat);stripe.scale.set(.22,1.05,.045);stripe.position.set(k*.68,0,.64);stripe.rotation.z=-.35;ramGroup.add(stripe);
+ }
+ hazards.push({type:'sidePiston',z,side,mesh:ramGroup,w:2.55,h:1.25,d:1.25,phase,passed:false});
+}
+function addRoller(z,x=0){
+ // A rotating red drum with yellow ribs. Its low profile can be jumped or avoided at either edge.
+ const group=new THREE.Group();group.position.set(x,.86,z);scene.add(group);
+ const drum=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,7.2,24,1),redMat);
+ drum.rotation.z=Math.PI/2;drum.castShadow=true;group.add(drum);
+ for(let k=-3;k<=3;k++){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.78,.075,8,28),yellowMat);
+  ring.rotation.y=Math.PI/2;ring.position.x=k*.95;group.add(ring);
+ }
+ const hubMat=M(0xffd16a,.72,.22,0x9e4700);
+ for(const side of [-1,1]){
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,18),hubMat);
+  hub.rotation.z=Math.PI/2;hub.position.x=side*3.62;group.add(hub);
+ }
+ hazards.push({type:'roller',x,y:.86,z,group,r:.78,length:7.2,depth:1.56,phase:Math.random()*6,passed:false});
+}
+function addLaserFence(z,x=0){
+ // A bright cyan cross-lane laser beam with two warning pylons; the player can jump or go around it.
+ for(const side of [-1,1]){
+  const px=x+side*2.05;
+  box(px,1.0,z,.2,2.0,.28,railMat);
+  box(px,2.06,z,.38,.16,.42,cyanMat,false);
+ }
+ const beam=box(x,.86,z,4.3,.16,.18,cyanMat,false);
+ const halo=box(x,.86,z,4.5,.30,.08,pressGlow,false);
+ hazards.push({type:'laserFence',x,z,w:4.3,h:.16,d:.22,beam,halo,passed:false});
+}
+const gatePlan=[[-60,0],[-870,-2.25],[-1860,2.25]];
+gatePlan.forEach(([z,x])=>addGate(z,x));
+[[-150,2.1],[-1050,-2.1]].forEach(([z,x])=>addBlock(x,z));
+[[-240,-2.2,3],[-1140,2.2,3]].forEach(v=>addSpikes(...v));
+[-330,-1320].forEach(addJumpBar);
+GAP_ZS.forEach(addGap);
+[-600,-1590].forEach(addSpinner);
+addCrusher(-2.25,-510);
+addPendulum(-780,1.1);
+addPendulum(-1770,2.2);
+addSidePiston(-960,1,.7);
+addRoller(-690);
+addRoller(-1500);
+addLaserFence(-1410,.4);
+
+// Gold star coins: generous placement on the safe central line, but pickup requires actual proximity.
+const gems=[];
+const coinGold=new THREE.MeshStandardMaterial({color:0xffcc45,metalness:.76,roughness:.2,emissive:0x9a5a00,emissiveIntensity:.9});
+const coinLight=new THREE.MeshStandardMaterial({color:0xfff0a1,metalness:.58,roughness:.18,emissive:0xffba28,emissiveIntensity:1.25,side:THREE.DoubleSide});
+const starShape=new THREE.Shape();
+for(let k=0;k<10;k++){
+ const a=-Math.PI/2+k*Math.PI/5,r=k%2===0?.42:.19;
+ const px=Math.cos(a)*r,py=Math.sin(a)*r;
+ if(k===0)starShape.moveTo(px,py);else starShape.lineTo(px,py);
+}
+starShape.closePath();
+const coinStarGeo=new THREE.ShapeGeometry(starShape);
+const challengeZs=hazards.map(h=>h.z).sort((a,b)=>b-a);
+const coinZs=[-4,-19,-34,-49];
+for(let i=0;i<challengeZs.length-1;i++){
+ const near=challengeZs[i],far=challengeZs[i+1],span=near-far;
+ coinZs.push(near-span/3,near-2*span/3);
+}
+coinZs.push(-1880,-1900,-1920,-1940);
+const coinXs=[0,.45,-.45,0,.6,-.6,0,0];
+coinZs.forEach((z,i)=>{
+ const x=coinXs[i%coinXs.length];
+ const group=new THREE.Group();group.position.set(x,.96,z);scene.add(group);
+ const disk=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.15,32),coinGold);disk.rotation.x=Math.PI/2;group.add(disk);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.5,.065,10,40),coinLight);group.add(rim);
+ const star=new THREE.Mesh(coinStarGeo,coinLight);star.position.z=.085;star.scale.set(1.2,1.2,1);group.add(star);
+ gems.push({group,x,z,y:.96,taken:false});
+});
+if(gems.length!==48)console.warn('Expected 48 coins, got',gems.length);
+// Checkpoint portals.
+const checkpointZ=[-555,-1095,-1635];
+const checkpoints=[];
+checkpointZ.forEach((z,i)=>{
+ const color=i===1?purpleMat:cyanMat;
+ for(const x of [-5,5]){box(x,1.7,z,.22,3.4,.35,railMat);box(x,3.45,z,.38,.12,.45,color,false);}
+ box(0,3.43,z,10.2,.2,.36,darkMat);box(0,3.56,z,9.7,.045,.08,color,false);
+ checkpoints.push({z,passed:false});
+});
+// Finish arch.
+for(const x of [-5,5])box(x,2.15,END_Z,.34,4.3,.5,cyanMat);
+box(0,4.28,END_Z,10.4,.3,.55,cyanMat);
+for(let i=0;i<20;i++)box(-5+i*.526,.08,END_Z-1,.1,.08,1.4,i%2?purpleMat:yellowMat,false);
+
+// Marble with bright stripes and a luminous core.
+const ball=new THREE.Group();scene.add(ball);
+const sphere=new THREE.Mesh(new THREE.SphereGeometry(.48,64,48),new THREE.MeshPhysicalMaterial({color:0xff782f,metalness:.62,roughness:.17,clearcoat:1,clearcoatRoughness:.08}));
+sphere.castShadow=true;ball.add(sphere);
+const stripe1=new THREE.Mesh(new THREE.TorusGeometry(.486,.035,10,48),whiteMat);stripe1.rotation.x=Math.PI/2;ball.add(stripe1);
+const stripe2=new THREE.Mesh(new THREE.TorusGeometry(.486,.025,10,48),cyanMat);stripe2.rotation.y=Math.PI/2;ball.add(stripe2);
+const core=new THREE.Mesh(new THREE.SphereGeometry(.13,28,20),new THREE.MeshBasicMaterial({color:0xffe3b0}));ball.add(core);
+const haloMat=new THREE.MeshBasicMaterial({color:0x48dfff,transparent:true,opacity:.36,side:THREE.DoubleSide,depthWrite:false});
+const halo1=new THREE.Mesh(new THREE.TorusGeometry(.64,.022,10,72),haloMat);halo1.rotation.x=Math.PI/2;ball.add(halo1);
+const halo2=new THREE.Mesh(new THREE.TorusGeometry(.59,.018,10,72),new THREE.MeshBasicMaterial({color:0xffbd55,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));halo2.rotation.y=Math.PI/2;ball.add(halo2);
+const orbitDots=[];
+for(let i=0;i<8;i++){
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),i%2?cyanMat:coinLight);
+ const a=i*Math.PI/4;dot.position.set(Math.cos(a)*.64,Math.sin(a)*.64,0);ball.add(dot);orbitDots.push(dot);
+}
+const trail=[];
+for(let i=0;i<22;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.05*(1-i/26),10,8),new THREE.MeshBasicMaterial({color:0x55eaff,transparent:true,opacity:.45*(1-i/25)}));scene.add(m);trail.push(m);}
+
+
+// Speed streaks stay at the far edges of the road and stream toward the camera as velocity rises.
+const speedStreaks=[];
+const streakMats=[
+ new THREE.MeshBasicMaterial({color:0x55dfff,transparent:true,opacity:.28,depthWrite:false}),
+ new THREE.MeshBasicMaterial({color:0xa28aff,transparent:true,opacity:.2,depthWrite:false})
+];
+for(let i=0;i<44;i++){
+ const side=i%2===0?1:-1;
+ const length=3.5+Math.random()*8;
+ const streak=new THREE.Mesh(new THREE.BoxGeometry(.025+Math.random()*.025,.025,length),streakMats[i%2]);
+ streak.position.set(side*(6.2+Math.random()*2.7),.25+Math.random()*4.5,7-Math.random()*100);
+ scene.add(streak);speedStreaks.push(streak);
+}
+
+const player={x:0,y:.5,z:7,vx:0,vy:0,rot:0,previousZ:7};
+let running=false,finished=false,startAt=0,lastTime=0,score=0,gemCount=0,checkpointIndex=0,invulnerable=0,jumpQueued=false,deaths=0;
+const BASE_SPEED=43.0,MAX_SPEED=78.0,GRAVITY=30.0,JUMP_VELOCITY=15.2;
+let currentSpeed=BASE_SPEED;
+
+let audioCtx=null;
+let audioMaster=null;
+let musicCompressor=null;
+let soundEnabled=true;
+function ensureAudio(){
+ if(!soundEnabled&&!musicEnabled)return false;
+ try{
+  if(!audioCtx){
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC)return false;
+   audioCtx=new AC();
+   musicCompressor=audioCtx.createDynamicsCompressor();
+   musicCompressor.threshold.value=-18;
+   musicCompressor.knee.value=18;
+   musicCompressor.ratio.value=3.5;
+   musicCompressor.attack.value=.008;
+   musicCompressor.release.value=.18;
+   audioMaster=audioCtx.createGain();
+   audioMaster.gain.value=.82;
+   musicCompressor.connect(audioMaster);
+   audioMaster.connect(audioCtx.destination);
+  }
+  // resume() is called synchronously from the Start / Music button gesture.
+  if(audioCtx.state!=='running'){
+   const resumePromise=audioCtx.resume();
+   if(resumePromise&&typeof resumePromise.catch==='function')resumePromise.catch(()=>{});
+  }
+  return true;
+ }catch(e){return false;}
+}
+function tone(f0,f1,duration,wave='sine',volume=.045,delay=0){
+ if(!ensureAudio())return;
+ const t=audioCtx.currentTime+delay;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type=wave;
+ osc.frequency.setValueAtTime(f0,t);
+ osc.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+duration);
+ gain.gain.setValueAtTime(.0001,t);
+ gain.gain.exponentialRampToValueAtTime(volume,t+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ osc.start(t);osc.stop(t+duration+.025);
+}
+
+let musicEnabled=true;
+let musicTimer=null;
+let musicStep=0;
+function musicNote(freq,when,duration,volume,wave='triangle',detune=0){
+ if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
+ const osc=audioCtx.createOscillator();
+ const filter=audioCtx.createBiquadFilter();
+ const gain=audioCtx.createGain();
+ osc.type=wave;
+ osc.frequency.setValueAtTime(freq,when);
+ osc.detune.setValueAtTime(detune,when);
+ filter.type='lowpass';
+ filter.frequency.setValueAtTime(wave==='sine'?680:2400,when);
+ filter.Q.value=.7;
+ gain.gain.setValueAtTime(.0001,when);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.018);
+ gain.gain.setValueAtTime(volume*.68,when+Math.min(.16,duration*.42));
+ gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ osc.start(when);osc.stop(when+duration+.035);
+}
+function musicKick(when){
+ if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type='sine';
+ osc.frequency.setValueAtTime(105,when);
+ osc.frequency.exponentialRampToValueAtTime(48,when+.16);
+ gain.gain.setValueAtTime(.0001,when);
+ gain.gain.exponentialRampToValueAtTime(.075,when+.008);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+.19);
+ osc.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ osc.start(when);osc.stop(when+.21);
+}
+function musicHat(when){
+ if(!audioCtx||!musicEnabled||audioCtx.state!=='running')return;
+ const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+ osc.type='square';osc.frequency.setValueAtTime(6200,when);
+ filter.type='highpass';filter.frequency.setValueAtTime(4800,when);
+ gain.gain.setValueAtTime(.0001,when);
+ gain.gain.exponentialRampToValueAtTime(.012,when+.004);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+.045);
+ osc.connect(filter);filter.connect(gain);gain.connect(musicCompressor||audioCtx.destination);
+ osc.start(when);osc.stop(when+.055);
+}
+function musicTick(){
+ if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
+ // Original four-bar synth loop: bright arpeggio, warm bass and a restrained electronic beat.
+ const melody=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,659.25,783.99,987.77,880,783.99,659.25,587.33];
+ const bass=[130.81,130.81,98,98,110,110,82.41,82.41];
+ const step=musicStep%16,now=audioCtx.currentTime+.035;
+ musicNote(melody[step],now,.23,.026,'triangle');
+ if(step%2===1)musicNote(melody[step]*2,now,.12,.008,'sine');
+ if(step%4===0){
+  musicNote(bass[(step/2)%8],now,.58,.034,'sine');
+  musicKick(now);
+ }
+ if(step%2===0)musicHat(now+.02);
+ if(step===0||step===8){
+  const chord=step===0?[261.63,329.63,392]:[220,261.63,329.63];
+  chord.forEach((n,i)=>musicNote(n,now,1.45,.009,'sine',i===1?4:0));
+ }
+ musicStep++;
+}
+function startBackgroundMusic(){
+ if(!musicEnabled||!ensureAudio())return;
+ const beginPlayback=()=>{
+  if(!musicEnabled||!audioCtx||audioCtx.state!=='running')return;
+  if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null;}
+  musicStep=0;
+  musicTick();
+  musicTimer=window.setInterval(musicTick,250);
+ };
+ if(audioCtx.state==='running')beginPlayback();
+ else{
+  const resumePromise=audioCtx.resume();
+  if(resumePromise&&typeof resumePromise.then==='function'){
+   resumePromise.then(beginPlayback).catch(()=>{});
+  }
+ }
+}
+function stopBackgroundMusic(){
+ if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null;}
+}
+
+function playSound(kind){
+ if(!soundEnabled||!ensureAudio())return;
+ if(kind==='clear'){tone(620,880,.10,'triangle',.025);}
+ if(kind==='start'){tone(420,720,.15,'triangle',.045);tone(620,920,.2,'triangle',.04,.12);}
+ if(kind==='jump'){tone(260,620,.20,'sawtooth',.035);tone(520,880,.16,'triangle',.026,.08);}
+ if(kind==='gem'){tone(740,1120,.12,'sine',.055);tone(980,1450,.18,'sine',.045,.10);}
+ if(kind==='crash'){tone(180,55,.36,'sawtooth',.075);tone(90,42,.4,'triangle',.045,.06);}
+ if(kind==='checkpoint'){tone(440,660,.18,'triangle',.045);tone(660,990,.22,'triangle',.05,.14);tone(880,1320,.26,'sine',.04,.29);}
+ if(kind==='finish'){tone(523,784,.25,'triangle',.05);tone(659,988,.25,'triangle',.05,.22);tone(784,1175,.42,'sine',.055,.44);}
+}
+
+const keys={};
+addEventListener('keydown',e=>{
+ if(['ArrowLeft','ArrowRight','Space','KeyA','KeyD','KeyR'].includes(e.code))e.preventDefault();
+ keys[e.code]=true;
+ if(e.code==='Space'&&!e.repeat)jumpQueued=true;
+ if(e.code==='KeyR')resetRun();
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+
+// Mobile touch controls: hold left/right to steer, tap jump to jump.
+function bindHoldButton(id,code){
+ const el=document.getElementById(id);
+ if(!el)return;
+ const down=e=>{
+  e.preventDefault();
+  keys[code]=true;
+  el.classList.add('active');
+  try{el.setPointerCapture(e.pointerId);}catch(_){}
+ };
+ const up=e=>{
+  e.preventDefault();
+  keys[code]=false;
+  el.classList.remove('active');
+ };
+ el.addEventListener('pointerdown',down,{passive:false});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up,{passive:false}));
+}
+bindHoldButton('touchLeft','ArrowLeft');
+bindHoldButton('touchRight','ArrowRight');
+const jumpButton=document.getElementById('touchJump');
+if(jumpButton){
+ const jump=e=>{
+  e.preventDefault();
+  jumpQueued=true;
+  jumpButton.classList.add('active');
+  try{jumpButton.setPointerCapture(e.pointerId);}catch(_){}
+ };
+ const jumpUp=e=>{e.preventDefault();jumpButton.classList.remove('active');};
+ jumpButton.addEventListener('pointerdown',jump,{passive:false});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(type=>jumpButton.addEventListener(type,jumpUp,{passive:false}));
+}
+
+const $=id=>document.getElementById(id);
+
+let playerName='';
+let sessionRecords=[];
+const leaderboardKey='rollout_top_records_v1';
+function escapeHtml(value){
+ return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function loadRecords(){
+ try{
+  const raw=localStorage.getItem(leaderboardKey);
+  const parsed=raw?JSON.parse(raw):[];
+  if(Array.isArray(parsed))sessionRecords=parsed.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(Number(r.score)));
+ }catch(e){sessionRecords=[];}
+ return sessionRecords.slice().sort((a,b)=>Number(b.score)-Number(a.score)||Number(a.time)-Number(b.time)||Number(a.deaths||0)-Number(b.deaths||0));
+}
+function renderLeaderboard(){
+ const rows=loadRecords();
+ $('leaderCount').textContent=`TOTAL ${rows.length} RUNS`;
+ const medals=['🥇','🥈','🥉'];
+ $('leaderboard').innerHTML=rows.length?rows.map((r,i)=>
+  `<div class="rank-row"><span class="rank-place">${i<3?medals[i]:`#${i+1}`}</span><span class="rank-name">${escapeHtml(r.name)}</span><span class="rank-score">${Number(r.score).toLocaleString('ko-KR')}</span><span class="rank-time">${fmt(Number(r.time)||0)}</span><span class="rank-falls">${Number(r.deaths)||0}</span></div>`
+ ).join(''):'<div class="rank-empty">아직 기록이 없어. 첫 번째 기록을 만들어 봐!</div>';
+}
+function saveRecord(elapsed,finalScore,deathCount,coinCount,earnedPoints,timeAdjustment){
+ const entry={id:`${Date.now()}-${Math.floor(Math.random()*1e6)}`,name:playerName||'PLAYER',score:finalScore,time:elapsed,deaths:deathCount,coins:coinCount,earned:earnedPoints,timeAdjustment};
+ const records=loadRecords();records.push(entry);
+ records.sort((a,b)=>Number(b.score)-Number(a.score)||Number(a.time)-Number(b.time)||Number(a.deaths||0)-Number(b.deaths||0));
+ sessionRecords=records;
+ try{localStorage.setItem(leaderboardKey,JSON.stringify(sessionRecords));}catch(e){}
+ const rank=records.findIndex(r=>r.id===entry.id)+1;
+ renderLeaderboard();
+ return rank;
+}
+
+function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor((t%1)*100);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(d).padStart(2,'0');}
+
+function placePlayer(){ball.position.set(player.x,player.y,player.z);ball.rotation.set(player.rot,0,-player.x*.045);}
+function checkpointRespawn(){return checkpointIndex===0?7:checkpointZ[checkpointIndex-1]+18;}
+function resetRun(){
+ document.getElementById('touchControls').style.display=(matchMedia('(pointer: coarse)').matches?'flex':'');
+ player.x=0;player.y=.5;player.z=7;player.vx=0;player.vy=0;player.rot=0;player.previousZ=7;
+ currentSpeed=BASE_SPEED;score=0;gemCount=0;checkpointIndex=0;invulnerable=0;jumpQueued=false;deaths=0;running=true;finished=false;startAt=performance.now();
+ gems.forEach(g=>{g.taken=false;g.group.visible=true;});
+ gaps.forEach(g=>g.passed=false);
+ checkpoints.forEach(c=>c.passed=false);
+ hazards.forEach(h=>h.passed=false);
+ $('time').textContent='00:00';$('speed').textContent=String(Math.round(BASE_SPEED*3.6));$('gems').textContent='0 / 48';$('deaths').textContent='0';$('score').textContent='0000';$('bar').style.width='0%';
+ $('overlay').classList.add('hidden');$('headline').textContent='ROLL OUT';$('start').textContent='START RUSH';$('result').textContent='';
+ playSound('start');startBackgroundMusic();placePlayer();
+}
+function finishRun(){
+ running=false;finished=true;
+ document.getElementById('touchControls').style.display='none';
+ stopBackgroundMusic();
+ const elapsed=(performance.now()-startAt)/1000;
+ const timeAdjustment=Math.max(-900,Math.min(1500,Math.round((68-elapsed)*24)));
+ const deathPenalty=deaths*450;
+ const finalScore=Math.max(0,score+timeAdjustment-deathPenalty);
+ const rank=saveRecord(elapsed,finalScore,deaths,gemCount,score,timeAdjustment);
+ const totalRecords=loadRecords().length;
+ $('headline').textContent='COURSE CLEAR';
+ $('desc').innerHTML='완주! 다음 플레이어의 기록도 도전해 봐.';
+ $('result').innerHTML=`<div class="finish-score">최종 랭킹 점수 <b>${finalScore.toLocaleString('ko-KR')}점</b></div><div class="finish-breakdown"><span>획득 점수 <b>+${score.toLocaleString('ko-KR')}</b></span><span>시간 보정 <b>${timeAdjustment>=0?'+':''}${timeAdjustment.toLocaleString('ko-KR')}</b></span><span>낙하·충돌 ${deaths}회 <b class="minus">−${deathPenalty.toLocaleString('ko-KR')}</b></span></div><div class="finish-meta">기록 ${fmt(elapsed)} · 코인 ${gemCount}/48</div><div class="finish-rank">전체 ${totalRecords}명 중 ${rank}위</div>`;
+ $('playerName').value='';
+ $('nameError').textContent='';
+ playerName='';
+ $('start').textContent='NEXT PLAYER';
+ $('overlay').classList.remove('hidden');
+ playSound('finish');
+}
+function hit(message='CRASH!'){
+ if(invulnerable>0)return;
+ deaths++;
+ player.z=checkpointRespawn();player.previousZ=player.z;player.x=0;player.y=.5;player.vx=0;player.vy=0;
+ invulnerable=1.1;
+ // Objects between the checkpoint and crash point become active again for a fair retry.
+ hazards.forEach(h=>{if(h.z<player.z)h.passed=false;});
+ gaps.forEach(g=>{if(g.z<player.z)g.passed=false;});
+ gems.forEach(g=>{if(g.z<player.z&&!g.taken){g.group.visible=true;}});
+ playSound('crash');
+ placePlayer();
+}
+function collisionFor(h,px,py,now){
+ const r=.48;
+ const verticalOverlap=(bottom,top)=>py+r>bottom && py-r<top;
+ if(h.type==='gate'){
+  const inOpening=Math.abs(px-h.gapX)<=h.width/2-r*.85;
+  return !inOpening && verticalOverlap(0,1.96);
+ }
+ if(h.type==='block'){
+  return Math.abs(px-h.x)<h.w/2+r && verticalOverlap(0,h.h);
+ }
+ if(h.type==='spikes'){
+  return Math.abs(px-h.x)<h.w/2+r*.75 && verticalOverlap(0,1.2);
+ }
+ if(h.type==='jump'){
+  return Math.abs(px)<h.w/2+r && verticalOverlap(.47,h.top);
+ }
+ if(h.type==='spinner'){
+  const angle=h.group.rotation.y,dx=px,dz=0;
+  const along=dx*Math.cos(angle)+dz*Math.sin(angle);
+  const across=-dx*Math.sin(angle)+dz*Math.cos(angle);
+  return Math.abs(along)<h.halfLength+r && Math.abs(across)<.25+r && Math.abs(py-.88)<.16+r;
+ }
+ if(h.type==='crusher'){
+  const headY=h.head.position.y;
+  return Math.abs(px-h.x)<1.55+r && verticalOverlap(headY-.575,headY+.575);
+ }
+ if(h.type==='pendulum'){
+  const a=h.group.rotation.z;
+  const swingX=4.18*Math.sin(a),swingY=5.65-4.18*Math.cos(a);
+  return Math.hypot(px-swingX,py-swingY)<1.1+r;
+ }
+ if(h.type==='sidePiston'){
+  const cx=h.mesh.position.x,cy=h.mesh.position.y;
+  return Math.abs(px-cx)<h.w/2+r && verticalOverlap(cy-h.h/2,cy+h.h/2);
+ }
+ if(h.type==='roller'){
+  return Math.abs(px-h.x)<h.length/2+r && Math.abs(py-h.y)<h.r+r;
+ }
+ if(h.type==='laserFence'){
+  return Math.abs(px-h.x)<h.w/2+r && Math.abs(py-.86)<.08+r;
+ }
+ return false;
+}
+function update(dt,now){
+ if(!running)return;
+ dt=Math.min(Math.max(dt,1/240),.035);
+ const previousX=player.x,previousY=player.y,previousZ=player.z;
+ const steering=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ const targetV=steering*17.2;
+ player.vx+=(targetV-player.vx)*Math.min(1,dt*10.5);
+ player.x+=player.vx*dt;
+ player.x=Math.max(-4.72,Math.min(4.72,player.x));
+ // Smooth difficulty ramp: the marble accelerates continuously from the opening to the finish.
+ const progress=Math.max(0,Math.min(1,(START_Z-player.z)/COURSE_LENGTH));
+ // Faster turbo curve: 155 km/h at the start, rising to about 281 km/h by the finish.
+ const speedCurve=Math.pow(progress,1.08);
+ currentSpeed=BASE_SPEED+(MAX_SPEED-BASE_SPEED)*speedCurve;
+ player.previousZ=previousZ;
+ player.z-=currentSpeed*dt;
+
+ // Update moving hazards before collision detection so hitboxes match what is rendered.
+ hazards.forEach(h=>{
+  if(h.type==='spinner')h.group.rotation.y=Math.sin(now*.003+h.phase)*.9;
+  else if(h.type==='crusher')h.head.position.y=1.0+(0.5+0.5*Math.sin(now*.002+h.phase))*1.05;
+  else if(h.type==='pendulum')h.group.rotation.z=Math.sin(now*.0022+h.phase)*.78;
+  else if(h.type==='sidePiston'){
+   const extension=.5+.5*Math.sin(now*.0024+h.phase);
+   h.mesh.position.x=h.side*(4.55-2.65*extension);
+  }
+  else if(h.type==='roller')h.group.rotation.x=now*.0045+h.phase;
+ });
+
+ // Jump input is accepted while on the track; press shortly before a gap, not after falling into it.
+ const wasOverGap=gaps.some(g=>previousZ<g.z+g.len/2 && previousZ>g.z-g.len/2);
+ const onGround=previousY<=.505 && !wasOverGap;
+ if(jumpQueued&&onGround){player.vy=JUMP_VELOCITY;playSound('jump');}
+ jumpQueued=false;
+ player.vy-=GRAVITY*dt;
+ player.y+=player.vy*dt;
+
+ const overGap=gaps.some(g=>player.z<g.z+g.len/2 && player.z>g.z-g.len/2);
+ if(overGap && player.y<.38){hit('PIT FALL');return;}
+ // Check that the marble has enough height when it reaches the far lip of each missing bridge.
+ for(const gap of gaps){
+  const farEdge=gap.z-gap.len/2;
+  if(!gap.passed && previousZ>farEdge && player.z<=farEdge){
+   if(player.y<.48){hit('PIT FALL');return;}
+   gap.passed=true;
+   const gapHazard=hazards.find(h=>h.type==='gap'&&h.z===gap.z);
+   if(gapHazard)gapHazard.passed=true;
+   score+=180;playSound('clear');
+  }
+ }
+ if(!overGap && player.y<.5){player.y=.5;player.vy=0;}
+ if(Math.abs(player.x)>5.08){hit('OFF TRACK');return;}
+ if(invulnerable>0)invulnerable=Math.max(0,invulnerable-dt);
+
+ // Sphere radius is included in depth overlap so thin obstacles cannot be skipped at high speed.
+ for(const h of hazards){
+  if(h.type==='gap'||h.passed)continue;
+  const halfDepth=(h.d||h.depth||1)/2;
+  const zFront=h.z+halfDepth+.48;
+  const zBack=h.z-halfDepth-.48;
+  // Sweep the marble's whole frame-to-frame path so thin hazards cannot be skipped at top speed.
+  const sweptOverlap=Math.min(previousZ,player.z)<=zFront && Math.max(previousZ,player.z)>=zBack;
+  if(sweptOverlap){
+   const denom=previousZ-player.z;
+   const t=denom>0?Math.max(0,Math.min(1,(previousZ-h.z)/denom)):1;
+   const hitX=previousX+(player.x-previousX)*t;
+   const hitY=previousY+(player.y-previousY)*t;
+   if(collisionFor(h,hitX,hitY,now)){
+    hit(h.type==='jump'?'JUMP BAR':h.type==='laserFence'?'LASER':'CRASH');
+    return;
+   }
+  }
+  if(player.z<zBack){
+   h.passed=true;
+   let earned=100;
+   if(h.type==='jump')earned=120;
+   else if(h.type==='gate')earned=100;
+   else if(h.type==='spinner')earned=130;
+   else if(h.type==='spikes')earned=120;
+   else if(h.type==='block')earned=110;
+   else if(h.type==='crusher'||h.type==='pendulum')earned=160;
+   else if(h.type==='sidePiston')earned=150;
+   else if(h.type==='roller')earned=145;
+   else if(h.type==='laserFence')earned=140;
+   score+=earned;playSound('clear');
+  }
+ }
+
+ checkpoints.forEach((c,i)=>{
+  if(!c.passed&&player.z<c.z){c.passed=true;checkpointIndex=i+1;score+=450;playSound('checkpoint');}
+ });
+ // Coins are collected only when the marble physically reaches the coin's actual 3D pickup sphere.
+ gems.forEach((g,i)=>{
+  if(!g.taken){g.group.rotation.z+=dt*1.35;g.group.rotation.y=Math.sin(now*.0017+i)*.08;}
+  const distance=Math.hypot(player.x-g.x,player.y-g.y,player.z-g.z);
+  if(!g.taken && distance<1.02){
+   g.taken=true;g.group.visible=false;gemCount++;score+=220;playSound('gem');
+  }
+ });
+
+ player.rot+=currentSpeed*dt*1.45;
+ ball.position.set(player.x,player.y,player.z);
+ ball.rotation.set(player.rot,0,-player.x*.045);
+ for(let i=trail.length-1;i>0;i--)trail[i].position.copy(trail[i-1].position);
+ trail[0].position.set(player.x,player.y,player.z+.5);
+ trail.forEach((m,i)=>{m.visible=i<14&&invulnerable<=0;});
+ // Side streaks move past the camera faster as the marble accelerates.
+ const streakPower=Math.max(0,Math.min(1,(currentSpeed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)));
+ streakMats[0].opacity=.16+streakPower*.22;
+ streakMats[1].opacity=.12+streakPower*.18;
+ for(const streak of speedStreaks){
+  streak.position.z+=currentSpeed*dt*(.92+(currentSpeed-BASE_SPEED)*.012);
+  if(streak.position.z>player.z+13){
+   streak.position.z=player.z-55-Math.random()*95;
+   streak.position.x=(streak.position.x>0?1:-1)*(6.2+Math.random()*2.7);
+   streak.position.y=.25+Math.random()*4.5;
+  }
+ }
+ halo1.rotation.z+=dt*1.8;halo2.rotation.x-=dt*1.25;
+ orbitDots.forEach((dot,i)=>{const a=now*.0028+i*Math.PI/4;dot.position.set(Math.cos(a)*.64,Math.sin(a)*.64,Math.sin(a*1.4)*.08);});
+
+ const elapsed=(now-startAt)/1000;
+ $('time').textContent=fmt(elapsed);
+ $('speed').textContent=String(Math.round(currentSpeed*3.6));
+ $('gems').textContent=`${gemCount} / 48`;
+ $('deaths').textContent=String(deaths);
+ $('score').textContent=String(Math.max(0,score-deaths*450)).padStart(4,'0');
+ $('bar').style.width=Math.max(0,Math.min(100,(START_Z-player.z)/COURSE_LENGTH*100))+'%';
+ if(player.z<END_Z+1.4)finishRun();
+}
+const look=new THREE.Vector3();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-lastTime)/1000||.016,.035);lastTime=now;
+ update(dt,now);
+ const p=ball.position;
+ camera.position.lerp(new THREE.Vector3(p.x*.55,p.y+4.25,p.z+9.4),.16);
+ look.lerp(new THREE.Vector3(p.x*.25,p.y+.32,p.z-18.5),.18);
+ camera.lookAt(look);
+ // Subtle chase-camera FOV kick adds speed without losing the centered perspective.
+ camera.fov=80+Math.min(17,(currentSpeed-BASE_SPEED)*.45);camera.updateProjectionMatrix();
+ renderer.render(scene,camera);
+}
+$('start').onclick=()=>{
+ const entered=$('playerName').value.trim().slice(0,12);
+ if(!entered){$('nameError').textContent='이름을 입력한 다음 시작 버튼을 눌러 줘.';$('playerName').focus();return;}
+ playerName=entered;$('nameError').textContent='';
+ // Unlock the browser AudioContext directly from this click, then begin the music.
+ const audioUnlocked=ensureAudio();
+ if(audioUnlocked&&audioCtx&&audioCtx.state!=='running'){
+  const resumePromise=audioCtx.resume();
+  if(resumePromise&&typeof resumePromise.then==='function'){
+   resumePromise.then(()=>{if(running&&musicEnabled)startBackgroundMusic();}).catch(()=>{});
+  }
+ }
+ resetRun();
+ if(audioCtx&&audioCtx.state==='running'&&musicEnabled)startBackgroundMusic();
+};
+$('soundToggle').onclick=()=>{
+ soundEnabled=!soundEnabled;
+ $('soundToggle').textContent=soundEnabled?'SFX ON':'SFX OFF';
+ if(soundEnabled){ensureAudio();tone(560,760,.12,'sine',.035);}
+};
+$('musicToggle').onclick=()=>{
+ musicEnabled=!musicEnabled;
+ $('musicToggle').textContent=musicEnabled?'MUSIC ON':'MUSIC OFF';
+ if(musicEnabled){
+  ensureAudio();
+  startBackgroundMusic();
+ }else stopBackgroundMusic();
+};
+$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')$('start').click();});
+renderLeaderboard();
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&running&&musicEnabled){
+  ensureAudio();startBackgroundMusic();
+ }
+});
+placePlayer();
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
